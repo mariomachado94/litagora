@@ -1,0 +1,179 @@
+create extension if not exists pgcrypto;
+
+create type public.connection_request_status as enum ('pending', 'accepted', 'declined');
+
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null,
+  age integer check (age >= 13 and age <= 120),
+  bio text,
+  photo_url text,
+  location_label text,
+  latitude double precision,
+  longitude double precision,
+  radius_km integer,
+  include_global_matches boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.books (
+  id uuid primary key default gen_random_uuid(),
+  external_source text not null check (external_source in ('open_library', 'google_books')),
+  external_id text not null,
+  title text not null,
+  author text,
+  cover_url text,
+  created_at timestamptz not null default now(),
+  unique (external_source, external_id)
+);
+
+create table public.user_book_profiles (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  active_book_id uuid references public.books(id) on delete set null,
+  active_book_note text,
+  active_book_updated_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table public.top_books (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  book_id uuid not null references public.books(id) on delete cascade,
+  note text,
+  position integer not null check (position >= 1 and position <= 5),
+  created_at timestamptz not null default now(),
+  primary key (user_id, book_id),
+  unique (user_id, position)
+);
+
+create table public.connection_requests (
+  id uuid primary key default gen_random_uuid(),
+  from_user_id uuid not null references public.profiles(id) on delete cascade,
+  to_user_id uuid not null references public.profiles(id) on delete cascade,
+  anchor_book_id uuid references public.books(id) on delete set null,
+  intro_message text,
+  status public.connection_request_status not null default 'pending',
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  check (from_user_id <> to_user_id)
+);
+
+create table public.matches (
+  id uuid primary key default gen_random_uuid(),
+  user_a_id uuid not null references public.profiles(id) on delete cascade,
+  user_b_id uuid not null references public.profiles(id) on delete cascade,
+  origin_book_id uuid references public.books(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (user_a_id <> user_b_id),
+  unique (user_a_id, user_b_id)
+);
+
+create table public.messages (
+  id uuid primary key default gen_random_uuid(),
+  match_id uuid not null references public.matches(id) on delete cascade,
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (length(trim(body)) > 0),
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+alter table public.books enable row level security;
+alter table public.user_book_profiles enable row level security;
+alter table public.top_books enable row level security;
+alter table public.connection_requests enable row level security;
+alter table public.matches enable row level security;
+alter table public.messages enable row level security;
+
+create policy "profiles are readable by signed-in users"
+  on public.profiles for select
+  to authenticated
+  using (true);
+
+create policy "users can insert their own profile"
+  on public.profiles for insert
+  to authenticated
+  with check (auth.uid() = id);
+
+create policy "users can update their own profile"
+  on public.profiles for update
+  to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+create policy "books are readable by signed-in users"
+  on public.books for select
+  to authenticated
+  using (true);
+
+create policy "signed-in users can create books"
+  on public.books for insert
+  to authenticated
+  with check (true);
+
+create policy "users can manage their book profile"
+  on public.user_book_profiles for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "book profiles are readable by signed-in users"
+  on public.user_book_profiles for select
+  to authenticated
+  using (true);
+
+create policy "users can manage their top books"
+  on public.top_books for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "top books are readable by signed-in users"
+  on public.top_books for select
+  to authenticated
+  using (true);
+
+create policy "users can read their connection requests"
+  on public.connection_requests for select
+  to authenticated
+  using (auth.uid() = from_user_id or auth.uid() = to_user_id);
+
+create policy "users can send connection requests"
+  on public.connection_requests for insert
+  to authenticated
+  with check (auth.uid() = from_user_id);
+
+create policy "recipients can respond to connection requests"
+  on public.connection_requests for update
+  to authenticated
+  using (auth.uid() = to_user_id)
+  with check (auth.uid() = to_user_id);
+
+create policy "matched users can read matches"
+  on public.matches for select
+  to authenticated
+  using (auth.uid() = user_a_id or auth.uid() = user_b_id);
+
+create policy "matched users can read messages"
+  on public.messages for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.matches
+      where matches.id = messages.match_id
+        and (matches.user_a_id = auth.uid() or matches.user_b_id = auth.uid())
+    )
+  );
+
+create policy "matched users can send messages"
+  on public.messages for insert
+  to authenticated
+  with check (
+    auth.uid() = sender_id
+    and exists (
+      select 1
+      from public.matches
+      where matches.id = messages.match_id
+        and (matches.user_a_id = auth.uid() or matches.user_b_id = auth.uid())
+    )
+  );
