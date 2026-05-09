@@ -1,0 +1,75 @@
+export type Profile = {
+  id: string;
+  display_name: string;
+  age: number | null;
+  bio: string | null;
+};
+
+export type Book = {
+  id: string;
+  external_source: 'open_library' | 'google_books';
+  external_id: string;
+  title: string;
+  author: string | null;
+  cover_url: string | null;
+};
+
+export type ActiveBookProfile = {
+  active_book_id: string | null;
+  active_book_note: string | null;
+  books: Book | null;
+};
+
+export type DiscoverableReader = {
+  user_id: string;
+  profiles: Profile | null;
+};
+
+export type DiscoverableReaderRow = {
+  user_id: string;
+  profiles: Profile | Profile[] | null;
+};
+
+export type ConnectionRequest = {
+  id: string;
+  from_user_id: string;
+  to_user_id: string;
+  anchor_book_id: string | null;
+  intro_message: string | null;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at: string;
+  profiles: Profile | null;
+  books: Book | null;
+};
+
+export type ConnectionRequestRow = Omit<ConnectionRequest, 'profiles' | 'books'> & {
+  profiles: Profile | Profile[] | null;
+  books: Book | Book[] | null;
+};
+
+export type Match = {
+  id: string;
+  user_a_id: string;
+  user_b_id: string;
+  origin_book_id: string | null;
+  created_at: string;
+  userA: Profile | null;
+  userB: Profile | null;
+  books: Book | null;
+};
+
+export type MatchRow = Omit<Match, 'userA' | 'userB' | 'books'> & {
+  userA: Profile | Profile[] | null;
+  userB: Profile | Profile[] | null;
+  books: Book | Book[] | null;
+};
+
+export type Message = {
+  id: string;
+  match_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+};
+
+export type SeedBook = Omit<Book, 'id'>;

@@ -110,6 +110,12 @@ create policy "signed-in users can create books"
   to authenticated
   with check (true);
 
+create policy "signed-in users can update books"
+  on public.books for update
+  to authenticated
+  using (true)
+  with check (true);
+
 create policy "users can manage their book profile"
   on public.user_book_profiles for all
   to authenticated
@@ -153,6 +159,11 @@ create policy "matched users can read matches"
   to authenticated
   using (auth.uid() = user_a_id or auth.uid() = user_b_id);
 
+create policy "matched users can create matches"
+  on public.matches for insert
+  to authenticated
+  with check (auth.uid() = user_a_id or auth.uid() = user_b_id);
+
 create policy "matched users can read messages"
   on public.messages for select
   to authenticated
@@ -177,3 +188,13 @@ create policy "matched users can send messages"
         and (matches.user_a_id = auth.uid() or matches.user_b_id = auth.uid())
     )
   );
+
+grant usage on schema public to authenticated;
+
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update on public.books to authenticated;
+grant select, insert, update, delete on public.user_book_profiles to authenticated;
+grant select, insert, update, delete on public.top_books to authenticated;
+grant select, insert, update on public.connection_requests to authenticated;
+grant select, insert on public.matches to authenticated;
+grant select, insert on public.messages to authenticated;
