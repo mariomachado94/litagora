@@ -1,0 +1,174 @@
+# Bookie Project Overview
+
+This is the product and architecture handoff for a fresh development session. Use `AGENTS.md` first for repo-specific instructions, then use this document for current product and system context.
+
+## Product
+
+Bookie is a mobile-first app for finding someone to talk to about the book you are currently active on.
+
+The core product loop is:
+
+```txt
+Auth
+-> Profile setup
+-> Active book selection
+-> Discover readers on the same active book
+-> View profile
+-> Send request
+-> Accept request
+-> Match
+-> Chat
+```
+
+The product thesis is that books are the first-class identity and matching object. A user has exactly one active book at a time, and that active book is the primary discovery vector.
+
+## Current State
+
+The full core loop above is implemented in MVP form.
+
+Implemented:
+
+- Email/password auth through Supabase Auth.
+- Profile setup with display name, age, and short bio.
+- Active book selection using a search-style placeholder selector backed by structured seed books.
+- Lazy book persistence into the `books` table when a user selects a book.
+- Discover view for profiles with the same active book.
+- Profile detail from Discover.
+- Connection request creation.
+- Incoming Requests view.
+- Request profile detail.
+- Accept request flow that creates a match.
+- Chats list from matches.
+- Plain-text chat thread with persisted messages.
+
+Still placeholder or rough:
+
+- Book search is not yet Open Library; it uses `src/data/seedBooks.ts`.
+- UI is intentionally functional, not polished.
+- Profile photos are not implemented.
+- Top books are not implemented, only placeholder sections.
+- Request intro messages are not implemented.
+- Accepting a request is client-side multi-step logic, not an atomic database RPC yet.
+
+## Architecture
+
+Stack:
+
+- Expo React Native
+- TypeScript
+- Expo Router
+- Supabase Auth
+- Supabase Postgres with Row Level Security
+- Supabase generated Data API via `supabase-js`
+
+There is no custom backend server right now. The app talks directly to Supabase. This is intentional for MVP speed.
+
+Use server-side logic later when needed:
+
+- Postgres RPC for atomic database actions, especially accepting requests and creating matches.
+- Supabase Edge Functions for external APIs, secrets, push notifications, and privileged workflows.
+- A custom backend only if Supabase functions become limiting.
+
+Important files:
+
+- `AGENTS.md`: first-stop repo instructions for fresh agent sessions.
+- `README.md`: setup and run reference.
+- `app/index.tsx`: route entry and auth/session gate.
+- `src/screens/AppFlow.tsx`: current app flow screens and Supabase calls.
+- `src/types/domain.ts`: app domain types.
+- `src/data/seedBooks.ts`: temporary structured book search data.
+- `src/styles/appStyles.ts`: shared styles.
+- `src/components/Screen.tsx`: shared screen wrapper.
+- `src/lib/supabase.ts`: Supabase client setup.
+- `supabase/schema.sql`: source-of-truth schema draft.
+
+## Database
+
+Key tables:
+
+- `profiles`: app-level user profile tied to `auth.users`.
+- `books`: lazy local cache of externally sourced books.
+- `user_book_profiles`: one active book per user.
+- `top_books`: planned taste/identity books, max 5 by position.
+- `connection_requests`: pending/accepted/declined requests anchored to a book.
+- `matches`: durable 1:1 relationship after request acceptance.
+- `messages`: plain-text chat messages under a match.
+
+Important design choices:
+
+- Supabase Auth owns identity; `profiles.id` references `auth.users(id)`.
+- Book search should be external, but selected books are lazily persisted locally.
+- Active book state is separate from profile identity.
+- Requests and matches preserve the original book context even if users later change active books.
+- RLS is enabled on all product tables.
+
+SQL patch files for existing hosted Supabase projects:
+
+- `supabase/apply-grants.sql`
+- `supabase/apply-book-update-policy.sql`
+- `supabase/apply-match-insert-policy.sql`
+
+These were added because the Supabase project was created with automatic table exposure disabled. Fresh schema setup should use `supabase/schema.sql`.
+
+## Known Issues And Follow-Ups
+
+High priority:
+
+- Replace placeholder book selector with Open Library search.
+- Move accept-request behavior into a Postgres RPC so request update and match creation are atomic.
+- Tighten match uniqueness so `A/B` and `B/A` cannot both exist.
+- Add profile editing after setup.
+
+Product depth:
+
+- Add profile photo support through Supabase Storage.
+- Add top books and notes.
+- Add optional request intro message.
+- Add chat list previews and ordering by latest message.
+- Add basic decline/block/report later before any public beta.
+
+Technical cleanup:
+
+- Split `src/screens/AppFlow.tsx` into feature screen files when it becomes painful again.
+- Add typed database definitions generated from Supabase once schema stabilizes.
+- Consider moving repeated Supabase operations into small data-access helpers.
+
+Documentation:
+
+- Keep `AGENTS.md` short and operational.
+- Keep this overview high-level and current.
+- Keep `README.md` focused on setup, running, and environment prerequisites.
+
+## Development Notes
+
+Local setup:
+
+```bash
+npm install
+cp .env.example .env
+npm run web
+```
+
+For Expo Go on a phone:
+
+```bash
+npx expo start
+```
+
+Use tunnel mode if LAN discovery fails:
+
+```bash
+npx expo start --tunnel
+```
+
+Validation commands:
+
+```bash
+npm run lint
+npx tsc --noEmit
+```
+
+Current useful git commits:
+
+- `a79946c` - initial Expo/Supabase scaffold.
+- `5ff0b15` - core Bookie flow.
