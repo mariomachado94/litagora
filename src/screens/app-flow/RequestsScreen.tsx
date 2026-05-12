@@ -8,9 +8,10 @@ import { ConnectionRequest, ConnectionRequestRow } from '@/src/types/domain';
 
 type RequestsScreenProps = {
   currentUserId: string;
+  onPendingCountChange?: (count: number) => void;
 };
 
-export function RequestsScreen({ currentUserId }: RequestsScreenProps) {
+export function RequestsScreen({ currentUserId, onPendingCountChange }: RequestsScreenProps) {
   const [requests, setRequests] = useState<ConnectionRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<ConnectionRequest | null>(null);
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
@@ -76,6 +77,7 @@ export function RequestsScreen({ currentUserId }: RequestsScreenProps) {
         }));
 
         setRequests(normalizedRequests);
+        onPendingCountChange?.(normalizedRequests.length);
       }
 
       setIsLoadingRequests(false);
@@ -86,7 +88,7 @@ export function RequestsScreen({ currentUserId }: RequestsScreenProps) {
     return () => {
       isMounted = false;
     };
-  }, [currentUserId]);
+  }, [currentUserId, onPendingCountChange]);
 
   async function acceptRequest(request: ConnectionRequest) {
     if (!supabase) {
@@ -124,9 +126,11 @@ export function RequestsScreen({ currentUserId }: RequestsScreenProps) {
       return;
     }
 
-    setRequests((currentRequests) =>
-      currentRequests.filter((currentRequest) => currentRequest.id !== request.id),
-    );
+    setRequests((currentRequests) => {
+      const nextRequests = currentRequests.filter((currentRequest) => currentRequest.id !== request.id);
+      onPendingCountChange?.(nextRequests.length);
+      return nextRequests;
+    });
     setAcceptStatus('Matched. Chat comes next.');
     setSelectedRequest(null);
   }
@@ -145,9 +149,6 @@ export function RequestsScreen({ currentUserId }: RequestsScreenProps) {
 
   return (
     <View style={styles.appContent}>
-      <Text style={styles.kicker}>Requests</Text>
-      <Text style={styles.title}>People reaching out</Text>
-
       {isLoadingRequests ? (
         <View style={styles.centeredPanel}>
           <ActivityIndicator color={palette.accent} />

@@ -8,19 +8,10 @@ import { Book, DiscoverableReader, DiscoverableReaderRow, Profile } from '@/src/
 
 type DiscoverScreenProps = {
   activeBook: Book;
-  displayName: string;
   userId: string;
-  onChangeActiveBook: () => void;
-  onSignOut: () => void;
 };
 
-export function DiscoverScreen({
-  activeBook,
-  displayName,
-  userId,
-  onChangeActiveBook,
-  onSignOut,
-}: DiscoverScreenProps) {
+export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
   const [readers, setReaders] = useState<DiscoverableReader[]>([]);
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [isLoadingReaders, setIsLoadingReaders] = useState(true);
@@ -91,8 +82,7 @@ export function DiscoverScreen({
 
   return (
     <View style={styles.appContent}>
-      <Text style={styles.kicker}>Discovery</Text>
-      <Text style={styles.title}>Readers on your book</Text>
+      <Text style={styles.kicker}>Discover</Text>
       <View style={styles.activeBookCard}>
         <Text style={styles.cardLabel}>Your active book</Text>
         <Text style={styles.cardTitle}>{activeBook.title}</Text>
@@ -146,15 +136,6 @@ export function DiscoverScreen({
           )}
         </View>
       ) : null}
-
-      <View style={styles.actions}>
-        <Pressable onPress={onChangeActiveBook} style={styles.button}>
-          <Text style={styles.buttonText}>Change active book</Text>
-        </Pressable>
-        <Pressable onPress={onSignOut} style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>Sign out as {displayName}</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

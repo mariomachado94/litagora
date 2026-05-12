@@ -101,7 +101,6 @@ export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
   return (
     <View style={styles.appContent}>
       <Text style={styles.kicker}>Chats</Text>
-      <Text style={styles.title}>Your matches</Text>
 
       {isLoadingMatches ? (
         <View style={styles.centeredPanel}>

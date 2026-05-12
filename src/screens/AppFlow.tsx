@@ -299,7 +299,7 @@ export function SignedInScreen({ session }: { session: Session }) {
   return (
     <MainAppScreen
       activeBook={activeBookProfile.books}
-      displayName={profile.display_name}
+      profile={profile}
       userId={session.user.id}
       onChangeActiveBook={() => setActiveBookProfile(null)}
       onSignOut={signOut}
