@@ -301,7 +301,9 @@ export function SignedInScreen({ session }: { session: Session }) {
       activeBook={activeBookProfile.books}
       profile={profile}
       userId={session.user.id}
-      onChangeActiveBook={() => setActiveBookProfile(null)}
+      onActiveBookChanged={(nextActiveBookProfile) => {
+        setActiveBookProfile(nextActiveBookProfile);
+      }}
       onSignOut={signOut}
     />
   );

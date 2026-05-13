@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { styles } from '@/src/styles/appStyles';
 import { Book, Profile } from '@/src/types/domain';
 
@@ -35,16 +36,9 @@ export function SettingsScreen({
         )}
       </View>
 
-      <View style={styles.activeBookCard}>
-        <Text style={styles.cardLabel}>Current active book</Text>
-        <Text style={styles.cardTitle}>{activeBook.title}</Text>
-        <Text style={styles.cardMeta}>{activeBook.author ?? 'Unknown author'}</Text>
-      </View>
+      <ActiveBookCard activeBook={activeBook} onChangeActiveBook={onChangeActiveBook} />
 
       <View style={styles.actions}>
-        <Pressable onPress={onChangeActiveBook} style={styles.button}>
-          <Text style={styles.buttonText}>Change active book</Text>
-        </Pressable>
         <Pressable onPress={onSignOut} style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>Sign out</Text>
         </Pressable>

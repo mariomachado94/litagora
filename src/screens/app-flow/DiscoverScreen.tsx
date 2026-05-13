@@ -1,7 +1,8 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
+import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -9,17 +10,26 @@ import { Book, DiscoverableReader, DiscoverableReaderRow, Profile } from '@/src/
 
 type DiscoverScreenProps = {
   activeBook: Book;
+  onChangeActiveBook: () => void;
   onOpenProfile: (profile: Profile) => void;
   userId: string;
 };
 
-export function DiscoverScreen({ activeBook, onOpenProfile, userId }: DiscoverScreenProps) {
+export function DiscoverScreen({
+  activeBook,
+  onChangeActiveBook,
+  onOpenProfile,
+  userId,
+}: DiscoverScreenProps) {
   const [readers, setReaders] = useState<DiscoverableReader[]>([]);
   const [isLoadingReaders, setIsLoadingReaders] = useState(true);
   const [readerError, setReaderError] = useState<string | null>(null);
   const isFocused = useIsFocused();
   const loadSequenceRef = useRef(0);
   const hasVisibleReadersRef = useRef(false);
+  const visibleReaders = readers.filter(
+    (reader): reader is DiscoverableReader & { profiles: Profile } => reader.profiles !== null,
+  );
 
   useEffect(() => {
     hasVisibleReadersRef.current = readers.length > 0;
@@ -84,41 +94,44 @@ export function DiscoverScreen({ activeBook, onOpenProfile, userId }: DiscoverSc
   }, [activeBook.id, userId, isFocused]);
 
   return (
-    <View style={styles.insetContentWithTopSpacing}>
-      <View style={styles.activeBookCard}>
-        <Text style={styles.cardLabel}>Your active book</Text>
-        <Text style={styles.cardTitle}>{activeBook.title}</Text>
-        <Text style={styles.cardMeta}>{activeBook.author}</Text>
-      </View>
-
-      {isLoadingReaders && readers.length === 0 ? (
-        <View style={styles.centeredPanel}>
-          <ActivityIndicator color={palette.accent} />
-          <Text style={styles.mutedText}>Finding readers</Text>
-        </View>
-      ) : null}
+    <View style={[styles.insetContentWithTopSpacing, styles.shellBody]}>
+      <ActiveBookCard activeBook={activeBook} onChangeActiveBook={onChangeActiveBook} />
 
       {readerError ? <Text style={styles.errorText}>{readerError}</Text> : null}
 
-      {!isLoadingReaders && !readerError && readers.length === 0 ? (
-        <View style={styles.emptyPanel}>
-          <Text style={styles.emptyTitle}>No readers here yet.</Text>
-          <Text style={styles.emptyStateText}>
-            When someone else sets {activeBook.title} as their active book, they will appear here.
-          </Text>
-        </View>
-      ) : null}
-
-      {!isLoadingReaders && !readerError && readers.length > 0 ? (
-        <View style={styles.readerList}>
-          {readers.map((reader) => {
+      {!readerError ? (
+        <FlatList
+          ListHeaderComponent={
+            !isLoadingReaders && visibleReaders.length > 0 ? (
+              <Text style={styles.resultsSummaryText}>
+                {visibleReaders.length} also reading this
+              </Text>
+            ) : null
+          }
+          contentContainerStyle={styles.discoverResultsListContent}
+          data={isLoadingReaders && visibleReaders.length === 0 ? [] : visibleReaders}
+          keyExtractor={(reader) => reader.user_id}
+          ListEmptyComponent={
+            isLoadingReaders ? (
+              <View style={styles.centeredPanel}>
+                <ActivityIndicator color={palette.accent} />
+                <Text style={styles.mutedText}>Finding readers</Text>
+              </View>
+            ) : (
+              <View style={styles.emptyPanel}>
+                <Text style={styles.emptyTitle}>No readers here yet.</Text>
+                <Text style={styles.emptyStateText}>
+                  When someone else sets {activeBook.title} as their active book, they will appear
+                  here.
+                </Text>
+              </View>
+            )
+          }
+          renderItem={({ item: reader }) => {
             const profile = reader.profiles;
 
-            return profile ? (
-              <Pressable
-                key={reader.user_id}
-                onPress={() => onOpenProfile(profile)}
-                style={styles.readerCard}>
+            return (
+              <Pressable onPress={() => onOpenProfile(profile)} style={styles.readerCard}>
                 <View style={styles.avatarPlaceholder}>
                   <Text style={styles.avatarText}>
                     {profile.display_name.slice(0, 1).toUpperCase()}
@@ -136,9 +149,10 @@ export function DiscoverScreen({ activeBook, onOpenProfile, userId }: DiscoverSc
                   )}
                 </View>
               </Pressable>
-            ) : null;
-          })}
-        </View>
+            );
+          }}
+          style={styles.shellBody}
+        />
       ) : null}
     </View>
   );

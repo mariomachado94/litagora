@@ -284,6 +284,38 @@ export const styles = StyleSheet.create({
     gap: 6,
     padding: 16,
   },
+  activeBookFilterCard: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  activeBookFilterText: {
+    flex: 1,
+    gap: 6,
+  },
+  activeBookChangeButton: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: 12,
+  },
+  activeBookChangeButtonText: {
+    color: palette.accentDark,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  bookCoverPlaceholder: {
+    backgroundColor: '#e5e2dc',
+    borderColor: palette.line,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 72,
+    width: 48,
+  },
   cardLabel: {
     color: palette.accent,
     fontSize: 12,
@@ -305,6 +337,16 @@ export const styles = StyleSheet.create({
   },
   readerList: {
     gap: 10,
+  },
+  discoverResultsListContent: {
+    gap: 10,
+    paddingBottom: 16,
+  },
+  resultsSummaryText: {
+    color: palette.mutedInk,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
   },
   unifiedList: {
     backgroundColor: palette.panel,
