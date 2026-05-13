@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { supabase } from '@/src/lib/supabase';
@@ -16,16 +17,28 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [isLoadingReaders, setIsLoadingReaders] = useState(true);
   const [readerError, setReaderError] = useState<string | null>(null);
+  const isFocused = useIsFocused();
+  const loadSequenceRef = useRef(0);
+  const hasVisibleReadersRef = useRef(false);
 
   useEffect(() => {
-    let isMounted = true;
+    hasVisibleReadersRef.current = readers.length > 0;
+  }, [readers.length]);
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    const loadSequence = loadSequenceRef.current + 1;
+    loadSequenceRef.current = loadSequence;
 
     async function loadReaders() {
       if (!supabase) {
         return;
       }
 
-      setIsLoadingReaders(true);
+      setIsLoadingReaders(!hasVisibleReadersRef.current);
       setReaderError(null);
 
       const { data, error } = await supabase
@@ -44,7 +57,7 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
         .eq('active_book_id', activeBook.id)
         .neq('user_id', userId);
 
-      if (!isMounted) {
+      if (loadSequenceRef.current !== loadSequence) {
         return;
       }
 
@@ -57,6 +70,7 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
         }));
 
         setReaders(normalizedReaders);
+        hasVisibleReadersRef.current = normalizedReaders.length > 0;
       }
 
       setIsLoadingReaders(false);
@@ -65,9 +79,9 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
     loadReaders();
 
     return () => {
-      isMounted = false;
+      loadSequenceRef.current += 1;
     };
-  }, [activeBook.id, userId]);
+  }, [activeBook.id, userId, isFocused]);
 
   if (selectedProfile) {
     return (
@@ -81,15 +95,14 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
   }
 
   return (
-    <View style={styles.appContent}>
-      <Text style={styles.kicker}>Discover</Text>
+    <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.activeBookCard}>
         <Text style={styles.cardLabel}>Your active book</Text>
         <Text style={styles.cardTitle}>{activeBook.title}</Text>
         <Text style={styles.cardMeta}>{activeBook.author}</Text>
       </View>
 
-      {isLoadingReaders ? (
+      {isLoadingReaders && readers.length === 0 ? (
         <View style={styles.centeredPanel}>
           <ActivityIndicator color={palette.accent} />
           <Text style={styles.mutedText}>Finding readers</Text>
@@ -184,7 +197,7 @@ function ProfileDetailScreen({
   }
 
   return (
-    <View style={styles.appContent}>
+    <View style={styles.insetContent}>
       <Pressable onPress={onBack} style={styles.linkButton}>
         <Text style={styles.linkButtonText}>Back to Discover</Text>
       </Pressable>

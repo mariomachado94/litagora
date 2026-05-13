@@ -17,7 +17,7 @@ export function SettingsScreen({
   profile,
 }: SettingsScreenProps) {
   return (
-    <View style={styles.appContent}>
+    <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.profileHero}>
         <View style={styles.largeAvatarPlaceholder}>
           <Text style={styles.largeAvatarText}>

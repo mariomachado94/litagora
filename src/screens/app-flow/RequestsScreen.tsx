@@ -148,7 +148,7 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
   }
 
   return (
-    <View style={styles.appContent}>
+    <View style={styles.insetContentWithTopSpacing}>
       {isLoadingRequests ? (
         <View style={styles.centeredPanel}>
           <ActivityIndicator color={palette.accent} />
@@ -169,9 +169,11 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
       ) : null}
 
       {!isLoadingRequests && requests.length > 0 ? (
-        <View style={styles.readerList}>
+        <View style={styles.unifiedList}>
           {requests.map((request) => (
-            <View key={request.id} style={styles.requestCard}>
+            <View
+              key={request.id}
+              style={[styles.requestCard, styles.unifiedRequestCard, styles.unifiedListRow]}>
               <Pressable
                 disabled={!request.profiles}
                 onPress={() => setSelectedRequest(request)}
@@ -233,7 +235,7 @@ function RequestProfileDetailScreen({
   }
 
   return (
-    <View style={styles.appContent}>
+    <View style={styles.insetContent}>
       <Pressable onPress={onBack} style={styles.linkButton}>
         <Text style={styles.linkButtonText}>Back to Requests</Text>
       </Pressable>

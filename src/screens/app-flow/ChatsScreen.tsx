@@ -1,5 +1,19 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useIsFocused } from '@react-navigation/native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  InputAccessoryView,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
@@ -8,23 +22,35 @@ import { Match, MatchRow, Message } from '@/src/types/domain';
 
 type ChatsScreenProps = {
   currentUserId: string;
+  onOpenMatch: (match: Match) => void;
 };
 
-export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
+export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
   const [matches, setMatches] = useState<Match[]>([]);
-  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [isLoadingMatches, setIsLoadingMatches] = useState(true);
   const [matchError, setMatchError] = useState<string | null>(null);
+  const isFocused = useIsFocused();
+  const loadSequenceRef = useRef(0);
+  const hasVisibleMatchesRef = useRef(false);
 
   useEffect(() => {
-    let isMounted = true;
+    hasVisibleMatchesRef.current = matches.length > 0;
+  }, [matches.length]);
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    const loadSequence = loadSequenceRef.current + 1;
+    loadSequenceRef.current = loadSequence;
 
     async function loadMatches() {
       if (!supabase) {
         return;
       }
 
-      setIsLoadingMatches(true);
+      setIsLoadingMatches(!hasVisibleMatchesRef.current);
       setMatchError(null);
 
       const { data, error } = await supabase
@@ -61,7 +87,7 @@ export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
         .or(`user_a_id.eq.${currentUserId},user_b_id.eq.${currentUserId}`)
         .order('created_at', { ascending: false });
 
-      if (!isMounted) {
+      if (loadSequenceRef.current !== loadSequence) {
         return;
       }
 
@@ -76,6 +102,7 @@ export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
         }));
 
         setMatches(normalizedMatches);
+        hasVisibleMatchesRef.current = normalizedMatches.length > 0;
       }
 
       setIsLoadingMatches(false);
@@ -84,35 +111,23 @@ export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
     loadMatches();
 
     return () => {
-      isMounted = false;
+      loadSequenceRef.current += 1;
     };
-  }, [currentUserId]);
-
-  if (selectedMatch) {
-    return (
-      <ChatThreadScreen
-        currentUserId={currentUserId}
-        match={selectedMatch}
-        onBack={() => setSelectedMatch(null)}
-      />
-    );
-  }
+  }, [currentUserId, isFocused]);
 
   return (
     <View style={styles.appContent}>
-      <Text style={styles.kicker}>Chats</Text>
-
-      {isLoadingMatches ? (
-        <View style={styles.centeredPanel}>
+      {isLoadingMatches && matches.length === 0 ? (
+        <View style={[styles.centeredPanel, styles.statusInset]}>
           <ActivityIndicator color={palette.accent} />
           <Text style={styles.mutedText}>Loading chats</Text>
         </View>
       ) : null}
 
-      {matchError ? <Text style={styles.errorText}>{matchError}</Text> : null}
+      {matchError ? <Text style={[styles.errorText, styles.statusInset]}>{matchError}</Text> : null}
 
       {!isLoadingMatches && !matchError && matches.length === 0 ? (
-        <View style={styles.emptyPanel}>
+        <View style={[styles.emptyPanel, styles.statusInset]}>
           <Text style={styles.emptyTitle}>No chats yet.</Text>
           <Text style={styles.emptyStateText}>
             Accepted requests become matches, and matches open chats here.
@@ -121,15 +136,15 @@ export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
       ) : null}
 
       {!isLoadingMatches && matches.length > 0 ? (
-        <View style={styles.readerList}>
+        <View style={styles.unifiedList}>
           {matches.map((match) => {
             const otherProfile = match.user_a_id === currentUserId ? match.userB : match.userA;
 
             return (
               <Pressable
                 key={match.id}
-                onPress={() => setSelectedMatch(match)}
-                style={styles.readerCard}>
+                onPress={() => onOpenMatch(match)}
+                style={[styles.readerCard, styles.unifiedReaderCard, styles.unifiedListRow]}>
                 <View style={styles.avatarPlaceholder}>
                   <Text style={styles.avatarText}>
                     {otherProfile?.display_name.slice(0, 1).toUpperCase() ?? '?'}
@@ -155,16 +170,22 @@ export function ChatsScreen({ currentUserId }: ChatsScreenProps) {
 type ChatThreadScreenProps = {
   currentUserId: string;
   match: Match;
-  onBack: () => void;
 };
 
-function ChatThreadScreen({ currentUserId, match, onBack }: ChatThreadScreenProps) {
+export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageBody, setMessageBody] = useState('');
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
-  const otherProfile = match.user_a_id === currentUserId ? match.userB : match.userA;
+  const scrollViewRef = useRef<ScrollView | null>(null);
+  const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    });
+  }, [messages]);
 
   useEffect(() => {
     let isMounted = true;
@@ -237,76 +258,111 @@ function ChatThreadScreen({ currentUserId, match, onBack }: ChatThreadScreenProp
 
     setMessages((currentMessages) => [...currentMessages, data as Message]);
     setMessageBody('');
+    Keyboard.dismiss();
   }
 
-  return (
-    <View style={styles.appContent}>
-      <Pressable onPress={onBack} style={styles.linkButton}>
-        <Text style={styles.linkButtonText}>Back to Chats</Text>
-      </Pressable>
-
-      <View style={styles.activeBookCard}>
-        <Text style={styles.cardLabel}>Chat with</Text>
-        <Text style={styles.cardTitle}>{otherProfile?.display_name ?? 'Unknown reader'}</Text>
-        <Text style={styles.cardMeta}>Matched on {match.books?.title ?? 'a shared book'}</Text>
-      </View>
-
-      {isLoadingMessages ? (
-        <View style={styles.centeredPanel}>
-          <ActivityIndicator color={palette.accent} />
-          <Text style={styles.mutedText}>Loading messages</Text>
-        </View>
-      ) : null}
-
-      {!isLoadingMessages && messages.length === 0 ? (
-        <View style={styles.emptyPanel}>
-          <Text style={styles.emptyTitle}>No messages yet.</Text>
-          <Text style={styles.emptyStateText}>Start the conversation.</Text>
-        </View>
-      ) : null}
-
-      {!isLoadingMessages && messages.length > 0 ? (
-        <View style={styles.messageList}>
-          {messages.map((message) => {
-            const isMine = message.sender_id === currentUserId;
-
-            return (
-              <View
-                key={message.id}
-                style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
-                <Text style={[styles.messageText, isMine && styles.myMessageText]}>
-                  {message.body}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {messageError ? <Text style={styles.errorText}>{messageError}</Text> : null}
-
-      <View style={styles.chatComposer}>
+  function renderComposer() {
+    return (
+      <View
+        style={[
+          styles.chatComposer,
+          Platform.OS === 'ios' && {
+            paddingBottom: Math.max(insets.bottom, 8),
+          },
+        ]}>
         <TextInput
+          blurOnSubmit={false}
+          enterKeyHint="send"
           multiline
           onChangeText={(value) => {
             setMessageBody(value);
             setMessageError(null);
           }}
+          onSubmitEditing={sendMessage}
           placeholder="Write a message"
           placeholderTextColor={palette.mutedInk}
+          returnKeyType="send"
           style={[styles.input, styles.composerInput]}
+          submitBehavior="submit"
           value={messageBody}
         />
         <Pressable
           disabled={isSendingMessage}
           onPress={sendMessage}
-          style={[styles.button, isSendingMessage && styles.disabled]}>
-          <View style={styles.buttonContent}>
-            {isSendingMessage ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-            <Text style={styles.buttonText}>Send</Text>
-          </View>
+          style={[styles.composerButton, isSendingMessage && styles.composerButtonDisabled]}>
+          {isSendingMessage ? (
+            <ActivityIndicator color="#ffffff" size="small" />
+          ) : (
+            <Ionicons color="#ffffff" name="arrow-up" size={22} />
+          )}
         </Pressable>
       </View>
-    </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'android' ? 'height' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'android' ? 0 : insets.top}
+      style={styles.shellBody}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[
+          styles.insetContent,
+          styles.messagesScrollContent,
+          styles.messagesScrollContentWithTopSpacing,
+          Platform.OS === 'ios' && {
+            paddingBottom: 96,
+          },
+        ]}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+        ref={scrollViewRef}
+        style={styles.shellBody}>
+        {isLoadingMessages ? (
+          <View style={styles.centeredPanel}>
+            <ActivityIndicator color={palette.accent} />
+            <Text style={styles.mutedText}>Loading messages</Text>
+          </View>
+        ) : null}
+
+        {!isLoadingMessages && messages.length === 0 ? (
+          <View style={styles.emptyPanel}>
+            <Text style={styles.emptyTitle}>No messages yet.</Text>
+            <Text style={styles.emptyStateText}>Start the conversation.</Text>
+          </View>
+        ) : null}
+
+        {!isLoadingMessages && messages.length > 0 ? (
+          <View style={styles.messageList}>
+            {messages.map((message) => {
+              const isMine = message.sender_id === currentUserId;
+
+              return (
+                <View
+                  key={message.id}
+                  style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
+                  <Text style={[styles.messageText, isMine && styles.myMessageText]}>
+                    {message.body}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {messageError ? <Text style={styles.errorText}>{messageError}</Text> : null}
+      </ScrollView>
+
+      {Platform.OS === 'ios' ? (
+        <InputAccessoryView backgroundColor={palette.paper}>
+          {renderComposer()}
+        </InputAccessoryView>
+      ) : (
+        renderComposer()
+      )}
+    </KeyboardAvoidingView>
   );
 }

@@ -1,22 +1,34 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
-import { Book, Profile } from '@/src/types/domain';
+import { palette } from '@/src/theme/palette';
+import { Book, Match, Profile } from '@/src/types/domain';
 
-import { ChatsScreen } from './ChatsScreen';
+import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
 import { DiscoverScreen } from './DiscoverScreen';
 import { RequestsScreen } from './RequestsScreen';
 import { SettingsScreen } from './SettingsScreen';
 
-const Tab = createBottomTabNavigator<{
+type MainTabsParamList = {
+  Profile: undefined;
   Discover: undefined;
   Chat: undefined;
-}>();
+};
+
+type AppStackParamList = {
+  MainTabs: undefined;
+  Requests: undefined;
+  ChatThread: { match: Match };
+};
+
+const Tab = createBottomTabNavigator<MainTabsParamList>();
+const Stack = createNativeStackNavigator<AppStackParamList>();
 
 type MainAppScreenProps = {
   activeBook: Book;
@@ -33,7 +45,7 @@ export function MainAppScreen({
   onChangeActiveBook,
   onSignOut,
 }: MainAppScreenProps) {
-  const [activePage, setActivePage] = useState<'tabs' | 'requests' | 'settings'>('tabs');
+  const [activeTab, setActiveTab] = useState<'Profile' | 'Discover' | 'Chat'>('Discover');
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
 
   useEffect(() => {
@@ -65,69 +77,58 @@ export function MainAppScreen({
   }, [userId]);
 
   return (
-    <Screen>
-      <View style={styles.shell}>
-        {activePage === 'tabs' ? (
-          <View style={styles.shellHeader}>
-            <View style={styles.shellHeaderCopy}>
-              <Text style={styles.shellBrand}>Bookie</Text>
-            </View>
-            <View style={styles.shellHeaderActions}>
-              <Pressable onPress={() => setActivePage('requests')} style={styles.iconButton}>
-                <Ionicons color="#ffffff" name="notifications-outline" size={20} />
-                {pendingRequestCount > 0 ? (
-                  <View style={styles.notificationBadge}>
-                    <Text style={styles.notificationBadgeText}>
-                      {pendingRequestCount > 9 ? '9+' : pendingRequestCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </Pressable>
-              <Pressable onPress={() => setActivePage('settings')} style={styles.iconButton}>
-                <Ionicons color="#ffffff" name="person-circle-outline" size={20} />
-              </Pressable>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.detailHeader}>
-            <Pressable onPress={() => setActivePage('tabs')} style={styles.backButton}>
-              <Ionicons color={styles.linkButtonText.color} name="chevron-back" size={20} />
-              <Text style={styles.linkButtonText}>Back</Text>
-            </Pressable>
-            <Text style={styles.detailHeaderTitle}>
-              {activePage === 'requests' ? 'Requests' : 'Settings'}
-            </Text>
-            <View style={styles.headerSpacer} />
-          </View>
-        )}
-
-        <View style={styles.shellBody}>
-          {activePage === 'requests' ? (
-            <RequestsScreen
-              currentUserId={userId}
-              onPendingCountChange={setPendingRequestCount}
-            />
-          ) : activePage === 'settings' ? (
-            <SettingsScreen
-              activeBook={activeBook}
-              onChangeActiveBook={onChangeActiveBook}
-              onSignOut={onSignOut}
-              profile={profile}
-            />
-          ) : (
+    <Screen fullBleed>
+      <Stack.Navigator
+        screenOptions={{
+          contentStyle: styles.stackContent,
+          headerBackButtonDisplayMode: 'minimal',
+          headerBackTitle: '',
+          headerBackground: () => <View style={styles.stackHeaderBackground} />,
+          headerShadowVisible: false,
+          headerStyle: styles.stackHeader,
+          headerTintColor: palette.accentDark,
+          headerTitleAlign: 'left',
+          headerTitleStyle: styles.stackHeaderTitle,
+        }}>
+        <Stack.Screen
+          name="MainTabs"
+          options={({ navigation }) => ({
+            headerRight: () => (
+              <View style={styles.stackHeaderActions}>
+                <Pressable
+                  onPress={() => navigation.navigate('Requests')}
+                  style={styles.stackHeaderIconButton}>
+                  <Ionicons color={styles.linkButtonText.color} name="notifications-outline" size={20} />
+                  {pendingRequestCount > 0 ? (
+                    <View style={styles.notificationBadge}>
+                      <Text style={styles.notificationBadgeText}>
+                        {pendingRequestCount > 9 ? '9+' : pendingRequestCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              </View>
+            ),
+            title: activeTab,
+          })}>
+          {({ navigation }) => (
             <Tab.Navigator
               initialRouteName="Discover"
               screenOptions={({ route }) => ({
                 animation: 'shift',
                 headerShown: false,
                 sceneStyle: styles.tabScene,
-                tabBarActiveTintColor: '#ffffff',
-                tabBarInactiveTintColor: '#f2d6e1',
+                tabBarActiveTintColor: palette.accentDark,
+                tabBarInactiveTintColor: palette.mutedInk,
                 tabBarIcon: ({ color, size, focused }) => (
                   <Ionicons
                     color={color}
                     name={
-                      route.name === 'Discover'
+                      route.name === 'Profile'
+                        ? focused
+                          ? 'person-circle'
+                          : 'person-circle-outline'
+                        : route.name === 'Discover'
                         ? focused
                           ? 'compass'
                           : 'compass-outline'
@@ -142,16 +143,64 @@ export function MainAppScreen({
                 tabBarStyle: styles.tabBar,
                 tabBarItemStyle: styles.tabBarItem,
               })}>
-              <Tab.Screen name="Discover">
+              <Tab.Screen
+                listeners={{
+                  focus: () => setActiveTab('Profile'),
+                }}
+                name="Profile">
+                {() => (
+                  <SettingsScreen
+                    activeBook={activeBook}
+                    onChangeActiveBook={onChangeActiveBook}
+                    onSignOut={onSignOut}
+                    profile={profile}
+                  />
+                )}
+              </Tab.Screen>
+              <Tab.Screen
+                listeners={{
+                  focus: () => setActiveTab('Discover'),
+                }}
+                name="Discover">
                 {() => <DiscoverScreen activeBook={activeBook} userId={userId} />}
               </Tab.Screen>
-              <Tab.Screen name="Chat">
-                {() => <ChatsScreen currentUserId={userId} />}
+              <Tab.Screen
+                listeners={{
+                  focus: () => setActiveTab('Chat'),
+                }}
+                name="Chat">
+                {() => (
+                  <ChatsScreen
+                    currentUserId={userId}
+                    onOpenMatch={(match) => navigation.navigate('ChatThread', { match })}
+                  />
+                )}
               </Tab.Screen>
             </Tab.Navigator>
           )}
-        </View>
-      </View>
+        </Stack.Screen>
+
+        <Stack.Screen name="Requests" options={{ title: 'Requests' }}>
+          {() => (
+            <RequestsScreen
+              currentUserId={userId}
+              onPendingCountChange={setPendingRequestCount}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen
+          name="ChatThread"
+          options={({ route }) => {
+            const match = route.params.match;
+            const otherProfile = match.user_a_id === userId ? match.userB : match.userA;
+
+            return {
+              title: otherProfile?.display_name ?? 'Chat',
+            };
+          }}>
+          {({ route }) => <ChatThreadScreen currentUserId={userId} match={route.params.match} />}
+        </Stack.Screen>
+      </Stack.Navigator>
     </Screen>
   );
 }

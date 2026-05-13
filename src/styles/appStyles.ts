@@ -5,12 +5,16 @@ import { palette } from '@/src/theme/palette';
 export const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: palette.paper,
+    backgroundColor: palette.chrome,
   },
   container: {
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
+  },
+  fullBleedContainer: {
+    flex: 1,
+    backgroundColor: palette.paper,
   },
   content: {
     gap: 18,
@@ -18,54 +22,52 @@ export const styles = StyleSheet.create({
   appContent: {
     gap: 16,
   },
-  shell: {
-    flex: 1,
-    gap: 18,
+  insetContent: {
+    gap: 16,
+    paddingHorizontal: 24,
+  },
+  insetContentWithTopSpacing: {
+    gap: 16,
+    paddingHorizontal: 24,
+    paddingTop: 14,
+  },
+  statusInset: {
+    marginHorizontal: 24,
   },
   shellBody: {
     flex: 1,
   },
-  shellHeader: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: 16,
-    justifyContent: 'space-between',
+  stackContent: {
+    backgroundColor: palette.paper,
   },
-  shellHeaderCopy: {
+  stackHeader: {
+    backgroundColor: palette.chrome,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  stackHeaderBackground: {
+    backgroundColor: palette.chrome,
+    borderBottomColor: palette.line,
+    borderBottomWidth: 1,
     flex: 1,
-    gap: 4,
   },
-  shellEyebrow: {
-    color: palette.accent,
-    fontSize: 13,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-  },
-  shellBrand: {
-    color: palette.accent,
-    fontSize: 34,
-    fontWeight: '900',
-    lineHeight: 38,
-  },
-  shellTitle: {
+  stackHeaderTitle: {
     color: palette.ink,
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: '900',
-    lineHeight: 30,
+    letterSpacing: 0,
   },
-  shellHeaderActions: {
+  stackHeaderActions: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
-  iconButton: {
+  stackHeaderIconButton: {
     alignItems: 'center',
-    backgroundColor: palette.accent,
-    borderRadius: 16,
-    height: 40,
+    height: 36,
     justifyContent: 'center',
     position: 'relative',
-    width: 40,
+    width: 36,
   },
   notificationBadge: {
     alignItems: 'center',
@@ -85,72 +87,26 @@ export const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
   },
-  detailHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: 40,
-  },
-  detailHeaderTitle: {
-    color: palette.ink,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  backButton: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 2,
-    minHeight: 40,
-  },
-  headerSpacer: {
-    width: 52,
-  },
   tabScene: {
-    backgroundColor: 'transparent',
+    backgroundColor: palette.paper,
   },
   tabBar: {
-    backgroundColor: palette.accent,
-    borderRadius: 22,
-    borderTopWidth: 0,
-    height: 72,
-    marginTop: 16,
-    paddingBottom: 8,
-    paddingTop: 8,
+    backgroundColor: palette.chrome,
+    borderTopColor: palette.line,
+    borderTopWidth: 1,
+    elevation: 0,
+    height: 78,
+    paddingBottom: 10,
+    paddingTop: 10,
+    shadowOpacity: 0,
   },
   tabBarItem: {
-    borderRadius: 16,
-    marginHorizontal: 6,
+    borderRadius: 0,
   },
   tabBarLabel: {
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 4,
-  },
-  segmentedControl: {
-    backgroundColor: palette.panel,
-    borderColor: palette.line,
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: 'row',
-    padding: 4,
-  },
-  segmentedButton: {
-    alignItems: 'center',
-    borderRadius: 6,
-    flex: 1,
-    minHeight: 40,
-    justifyContent: 'center',
-  },
-  segmentedButtonActive: {
-    backgroundColor: palette.accent,
-  },
-  segmentedButtonText: {
-    color: palette.mutedInk,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  segmentedButtonTextActive: {
-    color: '#ffffff',
   },
   centeredContent: {
     alignItems: 'stretch',
@@ -345,6 +301,27 @@ export const styles = StyleSheet.create({
   readerList: {
     gap: 10,
   },
+  unifiedList: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderTopWidth: 1,
+  },
+  unifiedListRow: {
+    borderBottomColor: palette.line,
+    borderBottomWidth: 1,
+  },
+  unifiedReaderCard: {
+    borderRadius: 0,
+    borderWidth: 0,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+  },
+  unifiedRequestCard: {
+    borderRadius: 0,
+    borderWidth: 0,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+  },
   readerCard: {
     alignItems: 'center',
     backgroundColor: palette.panel,
@@ -397,10 +374,6 @@ export const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
   },
-  requestCardReader: {
-    borderWidth: 0,
-    padding: 0,
-  },
   profileHero: {
     alignItems: 'center',
     backgroundColor: palette.panel,
@@ -440,6 +413,13 @@ export const styles = StyleSheet.create({
   messageList: {
     gap: 8,
   },
+  messagesScrollContent: {
+    gap: 8,
+    paddingBottom: 16,
+  },
+  messagesScrollContentWithTopSpacing: {
+    paddingTop: 14,
+  },
   messageBubble: {
     borderRadius: 8,
     maxWidth: '84%',
@@ -465,12 +445,34 @@ export const styles = StyleSheet.create({
     color: '#ffffff',
   },
   chatComposer: {
+    alignItems: 'center',
+    backgroundColor: palette.paper,
+    borderTopColor: palette.line,
+    borderTopWidth: 1,
+    flexDirection: 'row',
     gap: 10,
+    paddingBottom: 12,
+    paddingHorizontal: 24,
+    paddingTop: 12,
   },
   composerInput: {
-    minHeight: 86,
+    flex: 1,
+    minHeight: 52,
+    maxHeight: 120,
     paddingTop: 14,
-    textAlignVertical: 'top',
+    textAlignVertical: 'center',
+  },
+  composerButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    backgroundColor: palette.accent,
+    borderRadius: 28,
+    height: 52,
+    justifyContent: 'center',
+    width: 52,
+  },
+  composerButtonDisabled: {
+    opacity: 0.6,
   },
   button: {
     alignItems: 'center',
