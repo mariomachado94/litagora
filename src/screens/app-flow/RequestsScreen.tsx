@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
@@ -8,18 +9,59 @@ import { ConnectionRequest, ConnectionRequestRow } from '@/src/types/domain';
 
 type RequestsScreenProps = {
   currentUserId: string;
+  onOpenRequest: (request: ConnectionRequest) => void;
   onPendingCountChange?: (count: number) => void;
 };
 
-export function RequestsScreen({ currentUserId, onPendingCountChange }: RequestsScreenProps) {
+async function acceptConnectionRequest({
+  currentUserId,
+  request,
+}: {
+  currentUserId: string;
+  request: ConnectionRequest;
+}) {
+  if (!supabase) {
+    return { errorMessage: null };
+  }
+
+  const { error: requestUpdateError } = await supabase
+    .from('connection_requests')
+    .update({
+      status: 'accepted',
+      responded_at: new Date().toISOString(),
+    })
+    .eq('id', request.id);
+
+  if (requestUpdateError) {
+    return { errorMessage: requestUpdateError.message };
+  }
+
+  const { error: matchInsertError } = await supabase.from('matches').insert({
+    user_a_id: request.from_user_id,
+    user_b_id: currentUserId,
+    origin_book_id: request.anchor_book_id,
+  });
+
+  return { errorMessage: matchInsertError?.message ?? null };
+}
+
+export function RequestsScreen({
+  currentUserId,
+  onOpenRequest,
+  onPendingCountChange,
+}: RequestsScreenProps) {
   const [requests, setRequests] = useState<ConnectionRequest[]>([]);
-  const [selectedRequest, setSelectedRequest] = useState<ConnectionRequest | null>(null);
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [acceptingRequestId, setAcceptingRequestId] = useState<string | null>(null);
   const [acceptStatus, setAcceptStatus] = useState<string | null>(null);
+  const isFocused = useIsFocused();
 
   useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
     let isMounted = true;
 
     async function loadRequests() {
@@ -88,7 +130,7 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
     return () => {
       isMounted = false;
     };
-  }, [currentUserId, onPendingCountChange]);
+  }, [currentUserId, isFocused, onPendingCountChange]);
 
   async function acceptRequest(request: ConnectionRequest) {
     if (!supabase) {
@@ -99,30 +141,12 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
     setAcceptStatus(null);
     setRequestError(null);
 
-    const { error: requestUpdateError } = await supabase
-      .from('connection_requests')
-      .update({
-        status: 'accepted',
-        responded_at: new Date().toISOString(),
-      })
-      .eq('id', request.id);
-
-    if (requestUpdateError) {
-      setAcceptingRequestId(null);
-      setRequestError(requestUpdateError.message);
-      return;
-    }
-
-    const { error: matchInsertError } = await supabase.from('matches').insert({
-      user_a_id: request.from_user_id,
-      user_b_id: currentUserId,
-      origin_book_id: request.anchor_book_id,
-    });
+    const { errorMessage } = await acceptConnectionRequest({ currentUserId, request });
 
     setAcceptingRequestId(null);
 
-    if (matchInsertError) {
-      setRequestError(matchInsertError.message);
+    if (errorMessage) {
+      setRequestError(errorMessage);
       return;
     }
 
@@ -132,19 +156,6 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
       return nextRequests;
     });
     setAcceptStatus('Matched. Chat comes next.');
-    setSelectedRequest(null);
-  }
-
-  if (selectedRequest?.profiles) {
-    return (
-      <RequestProfileDetailScreen
-        acceptingRequestId={acceptingRequestId}
-        onAcceptRequest={acceptRequest}
-        onBack={() => setSelectedRequest(null)}
-        request={selectedRequest}
-        requestError={requestError}
-      />
-    );
   }
 
   return (
@@ -169,15 +180,13 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
       ) : null}
 
       {!isLoadingRequests && requests.length > 0 ? (
-        <View style={styles.unifiedList}>
+        <View style={styles.readerList}>
           {requests.map((request) => (
-            <View
-              key={request.id}
-              style={[styles.requestCard, styles.unifiedRequestCard, styles.unifiedListRow]}>
+            <View key={request.id} style={styles.requestCard}>
               <Pressable
                 disabled={!request.profiles}
-                onPress={() => setSelectedRequest(request)}
-                style={styles.readerCard}>
+                onPress={() => onOpenRequest(request)}
+                style={styles.requestProfileRow}>
                 <View style={styles.avatarPlaceholder}>
                   <Text style={styles.avatarText}>
                     {request.profiles?.display_name.slice(0, 1).toUpperCase() ?? '?'}
@@ -213,33 +222,47 @@ export function RequestsScreen({ currentUserId, onPendingCountChange }: Requests
   );
 }
 
-type RequestProfileDetailScreenProps = {
-  acceptingRequestId: string | null;
-  onAcceptRequest: (request: ConnectionRequest) => void;
-  onBack: () => void;
+type RequestDetailScreenProps = {
+  currentUserId: string;
+  onAccepted: () => void;
   request: ConnectionRequest;
-  requestError: string | null;
 };
 
-function RequestProfileDetailScreen({
-  acceptingRequestId,
-  onAcceptRequest,
-  onBack,
+export function RequestDetailScreen({
+  currentUserId,
+  onAccepted,
   request,
-  requestError,
-}: RequestProfileDetailScreenProps) {
+}: RequestDetailScreenProps) {
+  const [isAcceptingRequest, setIsAcceptingRequest] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
   const profile = request.profiles;
 
   if (!profile) {
     return null;
   }
 
-  return (
-    <View style={styles.insetContent}>
-      <Pressable onPress={onBack} style={styles.linkButton}>
-        <Text style={styles.linkButtonText}>Back to Requests</Text>
-      </Pressable>
+  async function acceptRequest() {
+    if (!supabase) {
+      return;
+    }
 
+    setIsAcceptingRequest(true);
+    setRequestError(null);
+
+    const { errorMessage } = await acceptConnectionRequest({ currentUserId, request });
+
+    setIsAcceptingRequest(false);
+
+    if (errorMessage) {
+      setRequestError(errorMessage);
+      return;
+    }
+
+    onAccepted();
+  }
+
+  return (
+    <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.profileHero}>
         <View style={styles.largeAvatarPlaceholder}>
           <Text style={styles.largeAvatarText}>
@@ -273,13 +296,11 @@ function RequestProfileDetailScreen({
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
 
       <Pressable
-        disabled={acceptingRequestId !== null}
-        onPress={() => onAcceptRequest(request)}
-        style={[styles.button, acceptingRequestId !== null && styles.disabled]}>
+        disabled={isAcceptingRequest}
+        onPress={acceptRequest}
+        style={[styles.button, isAcceptingRequest && styles.disabled]}>
         <View style={styles.buttonContent}>
-          {acceptingRequestId === request.id ? (
-            <ActivityIndicator color="#ffffff" size="small" />
-          ) : null}
+          {isAcceptingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
           <Text style={styles.buttonText}>Accept request</Text>
         </View>
       </Pressable>

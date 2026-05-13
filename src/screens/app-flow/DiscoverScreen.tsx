@@ -9,12 +9,12 @@ import { Book, DiscoverableReader, DiscoverableReaderRow, Profile } from '@/src/
 
 type DiscoverScreenProps = {
   activeBook: Book;
+  onOpenProfile: (profile: Profile) => void;
   userId: string;
 };
 
-export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
+export function DiscoverScreen({ activeBook, onOpenProfile, userId }: DiscoverScreenProps) {
   const [readers, setReaders] = useState<DiscoverableReader[]>([]);
-  const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [isLoadingReaders, setIsLoadingReaders] = useState(true);
   const [readerError, setReaderError] = useState<string | null>(null);
   const isFocused = useIsFocused();
@@ -83,17 +83,6 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
     };
   }, [activeBook.id, userId, isFocused]);
 
-  if (selectedProfile) {
-    return (
-      <ProfileDetailScreen
-        activeBook={activeBook}
-        currentUserId={userId}
-        onBack={() => setSelectedProfile(null)}
-        profile={selectedProfile}
-      />
-    );
-  }
-
   return (
     <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.activeBookCard}>
@@ -122,31 +111,33 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
 
       {!isLoadingReaders && !readerError && readers.length > 0 ? (
         <View style={styles.readerList}>
-          {readers.map((reader) =>
-            reader.profiles ? (
+          {readers.map((reader) => {
+            const profile = reader.profiles;
+
+            return profile ? (
               <Pressable
                 key={reader.user_id}
-                onPress={() => setSelectedProfile(reader.profiles)}
+                onPress={() => onOpenProfile(profile)}
                 style={styles.readerCard}>
                 <View style={styles.avatarPlaceholder}>
                   <Text style={styles.avatarText}>
-                    {reader.profiles.display_name.slice(0, 1).toUpperCase()}
+                    {profile.display_name.slice(0, 1).toUpperCase()}
                   </Text>
                 </View>
                 <View style={styles.readerCardBody}>
                   <Text style={styles.readerName}>
-                    {reader.profiles.display_name}
-                    {reader.profiles.age ? `, ${reader.profiles.age}` : ''}
+                    {profile.display_name}
+                    {profile.age ? `, ${profile.age}` : ''}
                   </Text>
-                  {reader.profiles.bio ? (
-                    <Text style={styles.readerBio}>{reader.profiles.bio}</Text>
+                  {profile.bio ? (
+                    <Text style={styles.readerBio}>{profile.bio}</Text>
                   ) : (
                     <Text style={styles.readerBioMuted}>No bio yet.</Text>
                   )}
                 </View>
               </Pressable>
-            ) : null,
-          )}
+            ) : null;
+          })}
         </View>
       ) : null}
     </View>
@@ -156,14 +147,12 @@ export function DiscoverScreen({ activeBook, userId }: DiscoverScreenProps) {
 type ProfileDetailScreenProps = {
   activeBook: Book;
   currentUserId: string;
-  onBack: () => void;
   profile: Profile;
 };
 
-function ProfileDetailScreen({
+export function ProfileDetailScreen({
   activeBook,
   currentUserId,
-  onBack,
   profile,
 }: ProfileDetailScreenProps) {
   const [isSendingRequest, setIsSendingRequest] = useState(false);
@@ -197,11 +186,7 @@ function ProfileDetailScreen({
   }
 
   return (
-    <View style={styles.insetContent}>
-      <Pressable onPress={onBack} style={styles.linkButton}>
-        <Text style={styles.linkButtonText}>Back to Discover</Text>
-      </Pressable>
-
+    <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.profileHero}>
         <View style={styles.largeAvatarPlaceholder}>
           <Text style={styles.largeAvatarText}>

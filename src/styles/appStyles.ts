@@ -34,6 +34,9 @@ export const styles = StyleSheet.create({
   statusInset: {
     marginHorizontal: 24,
   },
+  chatEmptyState: {
+    marginTop: 14,
+  },
   shellBody: {
     flex: 1,
   },
@@ -66,12 +69,13 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     height: 36,
     justifyContent: 'center',
+    overflow: 'visible',
     position: 'relative',
     width: 36,
   },
   notificationBadge: {
     alignItems: 'center',
-    backgroundColor: palette.warning,
+    backgroundColor: '#d93025',
     borderColor: '#ffffff',
     borderRadius: 9,
     borderWidth: 2,
@@ -79,8 +83,9 @@ export const styles = StyleSheet.create({
     minWidth: 18,
     paddingHorizontal: 4,
     position: 'absolute',
-    right: -4,
-    top: -4,
+    right: 0,
+    top: 0,
+    zIndex: 1,
   },
   notificationBadgeText: {
     color: '#ffffff',
@@ -374,6 +379,11 @@ export const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
   },
+  requestProfileRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
   profileHero: {
     alignItems: 'center',
     backgroundColor: palette.panel,
@@ -410,14 +420,10 @@ export const styles = StyleSheet.create({
     lineHeight: 21,
     textAlign: 'center',
   },
-  messageList: {
-    gap: 8,
-  },
-  messagesScrollContent: {
+  messagesListContent: {
     gap: 8,
     paddingBottom: 16,
-  },
-  messagesScrollContentWithTopSpacing: {
+    paddingHorizontal: 24,
     paddingTop: 14,
   },
   messageBubble: {
@@ -446,30 +452,39 @@ export const styles = StyleSheet.create({
   },
   chatComposer: {
     alignItems: 'center',
-    backgroundColor: palette.paper,
+    backgroundColor: palette.chrome,
     borderTopColor: palette.line,
     borderTopWidth: 1,
     flexDirection: 'row',
-    gap: 10,
-    paddingBottom: 12,
+    gap: 8,
+    paddingBottom: 6,
     paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingTop: 8,
+  },
+  composerErrorText: {
+    color: '#9b2c2c',
+    fontSize: 14,
+    lineHeight: 20,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    textAlign: 'center',
   },
   composerInput: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 38,
     maxHeight: 120,
-    paddingTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     textAlignVertical: 'center',
   },
   composerButton: {
     alignItems: 'center',
     alignSelf: 'flex-end',
     backgroundColor: palette.accent,
-    borderRadius: 28,
-    height: 52,
+    borderRadius: 19,
+    height: 38,
     justifyContent: 'center',
-    width: 52,
+    width: 38,
   },
   composerButtonDisabled: {
     opacity: 0.6,

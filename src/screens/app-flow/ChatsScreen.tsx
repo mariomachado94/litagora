@@ -1,19 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  InputAccessoryView,
-  Keyboard,
   KeyboardAvoidingView,
+  FlatList,
   Platform,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
@@ -127,7 +125,7 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
       {matchError ? <Text style={[styles.errorText, styles.statusInset]}>{matchError}</Text> : null}
 
       {!isLoadingMatches && !matchError && matches.length === 0 ? (
-        <View style={[styles.emptyPanel, styles.statusInset]}>
+        <View style={[styles.emptyPanel, styles.statusInset, styles.chatEmptyState]}>
           <Text style={styles.emptyTitle}>No chats yet.</Text>
           <Text style={styles.emptyStateText}>
             Accepted requests become matches, and matches open chats here.
@@ -178,14 +176,8 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
-  const scrollViewRef = useRef<ScrollView | null>(null);
-  const insets = useSafeAreaInsets();
-
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    });
-  }, [messages]);
+  const headerHeight = useHeaderHeight();
+  const visibleMessages = useMemo(() => [...messages].reverse(), [messages]);
 
   useEffect(() => {
     let isMounted = true;
@@ -258,32 +250,21 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
 
     setMessages((currentMessages) => [...currentMessages, data as Message]);
     setMessageBody('');
-    Keyboard.dismiss();
   }
 
   function renderComposer() {
     return (
-      <View
-        style={[
-          styles.chatComposer,
-          Platform.OS === 'ios' && {
-            paddingBottom: Math.max(insets.bottom, 8),
-          },
-        ]}>
+      <View style={styles.chatComposer}>
         <TextInput
           blurOnSubmit={false}
-          enterKeyHint="send"
           multiline
           onChangeText={(value) => {
             setMessageBody(value);
             setMessageError(null);
           }}
-          onSubmitEditing={sendMessage}
           placeholder="Write a message"
           placeholderTextColor={palette.mutedInk}
-          returnKeyType="send"
           style={[styles.input, styles.composerInput]}
-          submitBehavior="submit"
           value={messageBody}
         />
         <Pressable
@@ -293,7 +274,7 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
           {isSendingMessage ? (
             <ActivityIndicator color="#ffffff" size="small" />
           ) : (
-            <Ionicons color="#ffffff" name="arrow-up" size={22} />
+            <Ionicons color="#ffffff" name="arrow-up" size={20} />
           )}
         </Pressable>
       </View>
@@ -302,67 +283,45 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'android' ? 'height' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'android' ? 0 : insets.top}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[
-          styles.insetContent,
-          styles.messagesScrollContent,
-          styles.messagesScrollContentWithTopSpacing,
-          Platform.OS === 'ios' && {
-            paddingBottom: 96,
-          },
-        ]}
+      <FlatList
+        contentContainerStyle={styles.messagesListContent}
+        data={visibleMessages}
+        inverted
+        keyExtractor={(message) => message.id}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
-        ref={scrollViewRef}
-        style={styles.shellBody}>
-        {isLoadingMessages ? (
-          <View style={styles.centeredPanel}>
-            <ActivityIndicator color={palette.accent} />
-            <Text style={styles.mutedText}>Loading messages</Text>
-          </View>
-        ) : null}
+        ListEmptyComponent={
+          isLoadingMessages ? (
+            <View style={styles.centeredPanel}>
+              <ActivityIndicator color={palette.accent} />
+              <Text style={styles.mutedText}>Loading messages</Text>
+            </View>
+          ) : (
+            <View style={styles.emptyPanel}>
+              <Text style={styles.emptyTitle}>No messages yet.</Text>
+              <Text style={styles.emptyStateText}>Start the conversation.</Text>
+            </View>
+          )
+        }
+        renderItem={({ item: message }) => {
+          const isMine = message.sender_id === currentUserId;
 
-        {!isLoadingMessages && messages.length === 0 ? (
-          <View style={styles.emptyPanel}>
-            <Text style={styles.emptyTitle}>No messages yet.</Text>
-            <Text style={styles.emptyStateText}>Start the conversation.</Text>
-          </View>
-        ) : null}
+          return (
+            <View style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
+              <Text style={[styles.messageText, isMine && styles.myMessageText]}>
+                {message.body}
+              </Text>
+            </View>
+          );
+        }}
+        style={styles.shellBody}
+      />
 
-        {!isLoadingMessages && messages.length > 0 ? (
-          <View style={styles.messageList}>
-            {messages.map((message) => {
-              const isMine = message.sender_id === currentUserId;
-
-              return (
-                <View
-                  key={message.id}
-                  style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
-                  <Text style={[styles.messageText, isMine && styles.myMessageText]}>
-                    {message.body}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
-
-        {messageError ? <Text style={styles.errorText}>{messageError}</Text> : null}
-      </ScrollView>
-
-      {Platform.OS === 'ios' ? (
-        <InputAccessoryView backgroundColor={palette.paper}>
-          {renderComposer()}
-        </InputAccessoryView>
-      ) : (
-        renderComposer()
-      )}
+      {messageError ? <Text style={styles.composerErrorText}>{messageError}</Text> : null}
+      {renderComposer()}
     </KeyboardAvoidingView>
   );
 }

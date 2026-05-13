@@ -8,22 +8,24 @@ import { Screen } from '@/src/components/Screen';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { Book, Match, Profile } from '@/src/types/domain';
+import { Book, ConnectionRequest, Match, Profile } from '@/src/types/domain';
 
 import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
-import { DiscoverScreen } from './DiscoverScreen';
-import { RequestsScreen } from './RequestsScreen';
+import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
+import { RequestDetailScreen, RequestsScreen } from './RequestsScreen';
 import { SettingsScreen } from './SettingsScreen';
 
 type MainTabsParamList = {
   Profile: undefined;
   Discover: undefined;
-  Chat: undefined;
+  Chats: undefined;
 };
 
 type AppStackParamList = {
   MainTabs: undefined;
   Requests: undefined;
+  RequestDetail: { request: ConnectionRequest };
+  ProfileDetail: { activeBook: Book; profile: Profile };
   ChatThread: { match: Match };
 };
 
@@ -45,7 +47,7 @@ export function MainAppScreen({
   onChangeActiveBook,
   onSignOut,
 }: MainAppScreenProps) {
-  const [activeTab, setActiveTab] = useState<'Profile' | 'Discover' | 'Chat'>('Discover');
+  const [activeTab, setActiveTab] = useState<'Profile' | 'Discover' | 'Chats'>('Discover');
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
 
   useEffect(() => {
@@ -162,13 +164,24 @@ export function MainAppScreen({
                   focus: () => setActiveTab('Discover'),
                 }}
                 name="Discover">
-                {() => <DiscoverScreen activeBook={activeBook} userId={userId} />}
+                {() => (
+                  <DiscoverScreen
+                    activeBook={activeBook}
+                    onOpenProfile={(nextProfile) =>
+                      navigation.navigate('ProfileDetail', {
+                        activeBook,
+                        profile: nextProfile,
+                      })
+                    }
+                    userId={userId}
+                  />
+                )}
               </Tab.Screen>
               <Tab.Screen
                 listeners={{
-                  focus: () => setActiveTab('Chat'),
+                  focus: () => setActiveTab('Chats'),
                 }}
-                name="Chat">
+                name="Chats">
                 {() => (
                   <ChatsScreen
                     currentUserId={userId}
@@ -181,10 +194,40 @@ export function MainAppScreen({
         </Stack.Screen>
 
         <Stack.Screen name="Requests" options={{ title: 'Requests' }}>
-          {() => (
+          {({ navigation }) => (
             <RequestsScreen
               currentUserId={userId}
+              onOpenRequest={(request) => navigation.navigate('RequestDetail', { request })}
               onPendingCountChange={setPendingRequestCount}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen
+          name="RequestDetail"
+          options={({ route }) => ({
+            title: route.params.request.profiles?.display_name ?? 'Request',
+          })}>
+          {({ navigation, route }) => (
+            <RequestDetailScreen
+              currentUserId={userId}
+              onAccepted={() => {
+                setPendingRequestCount((currentCount) => Math.max(0, currentCount - 1));
+                navigation.goBack();
+              }}
+              request={route.params.request}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen
+          name="ProfileDetail"
+          options={({ route }) => ({
+            title: route.params.profile.display_name,
+          })}>
+          {({ route }) => (
+            <ProfileDetailScreen
+              activeBook={route.params.activeBook}
+              currentUserId={userId}
+              profile={route.params.profile}
             />
           )}
         </Stack.Screen>
