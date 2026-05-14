@@ -82,6 +82,11 @@ Important files:
 - `src/lib/supabase.ts`: Supabase client setup.
 - `supabase/schema.sql`: source-of-truth schema draft.
 
+Frontend flow notes:
+
+- Discover and Chats reload data when their tabs are focused. They use a small sequence/ref guard so stale async Supabase responses from rapid tab switching cannot overwrite the current visible state. The `hasVisible...Ref` checks are intentional: if a list already has visible rows, refetch quietly instead of blanking the tab with a loading state.
+- Profile details, request details, chat threads, and active book changes are native stack pages, not in-place tab body swaps. Prefer stack navigation for new detail/edit flows unless there is a specific reason to keep a state-local subview.
+
 ## Database
 
 Key tables:

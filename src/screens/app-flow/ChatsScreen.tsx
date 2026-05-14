@@ -31,6 +31,7 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
   const loadSequenceRef = useRef(0);
   const hasVisibleMatchesRef = useRef(false);
 
+  // Ignore stale loads from rapid tab switches while preserving visible rows during refetch.
   useEffect(() => {
     hasVisibleMatchesRef.current = matches.length > 0;
   }, [matches.length]);

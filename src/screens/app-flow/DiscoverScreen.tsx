@@ -31,6 +31,7 @@ export function DiscoverScreen({
     (reader): reader is DiscoverableReader & { profiles: Profile } => reader.profiles !== null,
   );
 
+  // Ignore stale loads from rapid tab switches while preserving visible rows during refetch.
   useEffect(() => {
     hasVisibleReadersRef.current = readers.length > 0;
   }, [readers.length]);
