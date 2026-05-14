@@ -27,7 +27,12 @@ type AppStackParamList = {
   MainTabs: undefined;
   Requests: undefined;
   RequestDetail: { request: ConnectionRequest };
-  ProfileDetail: { activeBook: Book; profile: Profile };
+  ProfileDetail: {
+    activeBook: Book;
+    activeBookNote: string | null;
+    activeBookStatus: ActiveBookProfile['active_book_status'];
+    profile: Profile;
+  };
   ActiveBookChange: undefined;
   TopBooksEdit: undefined;
   ChatThread: { match: Match };
@@ -37,7 +42,7 @@ const Tab = createBottomTabNavigator<MainTabsParamList>();
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
 type MainAppScreenProps = {
-  activeBook: Book;
+  activeBookProfile: ActiveBookProfile & { books: Book };
   profile: Profile;
   userId: string;
   onActiveBookChanged: (activeBookProfile: ActiveBookProfile) => void;
@@ -45,12 +50,13 @@ type MainAppScreenProps = {
 };
 
 export function MainAppScreen({
-  activeBook,
+  activeBookProfile,
   profile,
   userId,
   onActiveBookChanged,
   onSignOut,
 }: MainAppScreenProps) {
+  const activeBook = activeBookProfile.books;
   const [activeTab, setActiveTab] = useState<'Profile' | 'Discover' | 'Chats'>('Discover');
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
 
@@ -156,7 +162,7 @@ export function MainAppScreen({
                 name="Profile">
                 {() => (
                   <SettingsScreen
-                    activeBook={activeBook}
+                    activeBookProfile={activeBookProfile}
                     onChangeActiveBook={() => navigation.navigate('ActiveBookChange')}
                     onEditTopBooks={() => navigation.navigate('TopBooksEdit')}
                     onSignOut={onSignOut}
@@ -173,11 +179,15 @@ export function MainAppScreen({
                 {() => (
                   <DiscoverScreen
                     activeBook={activeBook}
+                    activeBookNote={activeBookProfile.active_book_note}
+                    activeBookStatus={activeBookProfile.active_book_status}
                     onChangeActiveBook={() => navigation.navigate('ActiveBookChange')}
-                    onOpenProfile={(nextProfile) =>
+                    onOpenProfile={(nextReader) =>
                       navigation.navigate('ProfileDetail', {
                         activeBook,
-                        profile: nextProfile,
+                        activeBookNote: nextReader.active_book_note,
+                        activeBookStatus: nextReader.active_book_status ?? 'starting',
+                        profile: nextReader.profiles,
                       })
                     }
                     userId={userId}
@@ -233,6 +243,8 @@ export function MainAppScreen({
           {({ route }) => (
             <ProfileDetailScreen
               activeBook={route.params.activeBook}
+              activeBookNote={route.params.activeBookNote}
+              activeBookStatus={route.params.activeBookStatus}
               currentUserId={userId}
               profile={route.params.profile}
             />
@@ -241,7 +253,9 @@ export function MainAppScreen({
         <Stack.Screen name="ActiveBookChange" options={{ title: 'Set your active book' }}>
           {({ navigation }) => (
             <ActiveBookChangeScreen
+              activeBookProfile={activeBookProfile}
               userId={userId}
+              onCancel={() => navigation.goBack()}
               onActiveBookSelected={(nextActiveBookProfile) => {
                 onActiveBookChanged(nextActiveBookProfile);
                 navigation.goBack();

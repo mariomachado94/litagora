@@ -14,8 +14,11 @@ export type Book = {
   cover_url: string | null;
 };
 
+export type ActiveBookStatus = 'starting' | 'underway' | 'halfway' | 'final_stretch' | 'finished';
+
 export type ActiveBookProfile = {
   active_book_id: string | null;
+  active_book_status: ActiveBookStatus;
   active_book_note: string | null;
   books: Book | null;
 };
@@ -34,11 +37,15 @@ export type TopBookRow = Omit<TopBook, 'books'> & {
 
 export type DiscoverableReader = {
   user_id: string;
+  active_book_status: ActiveBookStatus | null;
+  active_book_note: string | null;
   profiles: Profile | null;
 };
 
 export type DiscoverableReaderRow = {
   user_id: string;
+  active_book_status: ActiveBookStatus | null;
+  active_book_note: string | null;
   profiles: Profile | Profile[] | null;
 };
 

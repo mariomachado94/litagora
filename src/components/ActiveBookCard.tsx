@@ -1,25 +1,45 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
 import { styles } from '@/src/styles/appStyles';
-import { Book } from '@/src/types/domain';
+import { ActiveBookStatus, Book } from '@/src/types/domain';
 
 type ActiveBookCardProps = {
   activeBook: Book;
+  activeBookNote: string | null;
+  activeBookStatus: ActiveBookStatus;
   onChangeActiveBook: () => void;
 };
 
-export function ActiveBookCard({ activeBook, onChangeActiveBook }: ActiveBookCardProps) {
+export function ActiveBookCard({
+  activeBook,
+  activeBookNote,
+  activeBookStatus,
+  onChangeActiveBook,
+}: ActiveBookCardProps) {
   return (
-    <View style={[styles.activeBookCard, styles.activeBookFilterCard]}>
-      <View style={styles.bookCoverPlaceholder} />
-      <View style={styles.activeBookFilterText}>
+    <View style={styles.activeBookCard}>
+      <View style={styles.activeBookHeaderRow}>
         <Text style={styles.cardLabel}>Now reading</Text>
-        <Text style={styles.cardTitle}>{activeBook.title}</Text>
-        <Text style={styles.cardMeta}>{activeBook.author ?? 'Unknown author'}</Text>
+        <Pressable onPress={onChangeActiveBook} style={styles.activeBookChangeButton}>
+          <Text style={styles.activeBookChangeButtonText}>Edit</Text>
+        </Pressable>
       </View>
-      <Pressable onPress={onChangeActiveBook} style={styles.activeBookChangeButton}>
-        <Text style={styles.activeBookChangeButtonText}>Change</Text>
-      </Pressable>
+
+      <View style={styles.activeBookFilterCard}>
+        <View style={styles.bookCoverPlaceholder} />
+        <View style={styles.activeBookFilterText}>
+          <Text style={styles.cardTitle}>{activeBook.title}</Text>
+          <Text style={styles.cardMeta}>{activeBook.author ?? 'Unknown author'}</Text>
+          <ActiveBookStatusPill status={activeBookStatus} />
+        </View>
+      </View>
+
+      {activeBookNote ? (
+        <View style={styles.activeBookNoteBox}>
+          <Text style={styles.activeBookNoteText}>{activeBookNote}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

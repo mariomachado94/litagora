@@ -207,6 +207,7 @@ export function SignedInScreen({ session }: { session: Session }) {
         .select(
           `
           active_book_id,
+          active_book_status,
           active_book_note,
           books:active_book_id (
             id,
@@ -313,7 +314,7 @@ export function SignedInScreen({ session }: { session: Session }) {
 
   return (
     <MainAppScreen
-      activeBook={activeBookProfile.books}
+      activeBookProfile={{ ...activeBookProfile, books: activeBookProfile.books }}
       profile={profile}
       userId={session.user.id}
       onActiveBookChanged={(nextActiveBookProfile) => {

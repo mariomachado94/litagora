@@ -294,17 +294,36 @@ export const styles = StyleSheet.create({
     borderColor: palette.line,
     borderRadius: 8,
     borderWidth: 1,
-    gap: 6,
+    gap: 10,
     padding: 16,
   },
   activeBookFilterCard: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     gap: 12,
+  },
+  activeBookHeaderRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   activeBookFilterText: {
     flex: 1,
     gap: 6,
+  },
+  activeBookNoteBox: {
+    backgroundColor: '#f6f6f4',
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 54,
+    padding: 12,
+  },
+  activeBookNoteText: {
+    color: palette.mutedInk,
+    fontSize: 13,
+    lineHeight: 18,
   },
   activeBookChangeButton: {
     alignItems: 'center',
@@ -328,6 +347,59 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     height: 72,
     width: 48,
+  },
+  activeBookStatusPill: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#f6efe8',
+    borderColor: palette.line,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 28,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  activeBookStatusTrack: {
+    backgroundColor: '#e5d9cf',
+    borderRadius: 999,
+    height: 6,
+    overflow: 'hidden',
+    width: 34,
+  },
+  activeBookStatusFill: {
+    backgroundColor: palette.accent,
+    borderRadius: 999,
+    height: '100%',
+  },
+  activeBookStatusText: {
+    color: palette.ink,
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 16,
+  },
+  activeBookStatusSection: {
+    gap: 10,
+  },
+  activeBookStatusOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  activeBookStatusOption: {
+    borderColor: 'transparent',
+    borderRadius: 999,
+    borderWidth: 1,
+    padding: 2,
+  },
+  activeBookStatusOptionSelected: {
+    borderColor: palette.accent,
+  },
+  activeBookNoteInput: {
+    minHeight: 84,
+    paddingTop: 14,
+    textAlignVertical: 'top',
   },
   topBooksCard: {
     backgroundColor: palette.panel,
@@ -468,6 +540,26 @@ export const styles = StyleSheet.create({
   readerCardBody: {
     flex: 1,
     gap: 4,
+  },
+  readerCardHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'space-between',
+  },
+  readerActiveBookStatus: {
+    alignItems: 'flex-end',
+    gap: 6,
+    maxWidth: 140,
+  },
+  readerActiveBookNote: {
+    color: palette.mutedInk,
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'right',
+  },
+  readerCardHeaderName: {
+    flex: 1,
   },
   readerName: {
     color: palette.ink,

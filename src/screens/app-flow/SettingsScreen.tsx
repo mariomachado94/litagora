@@ -6,10 +6,10 @@ import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { loadTopBooks } from '@/src/lib/topBooks';
 import { styles } from '@/src/styles/appStyles';
-import { Book, Profile, TopBook } from '@/src/types/domain';
+import { ActiveBookProfile, Book, Profile, TopBook } from '@/src/types/domain';
 
 type SettingsScreenProps = {
-  activeBook: Book;
+  activeBookProfile: ActiveBookProfile & { books: Book };
   onChangeActiveBook: () => void;
   onEditTopBooks: () => void;
   onSignOut: () => void;
@@ -18,7 +18,7 @@ type SettingsScreenProps = {
 };
 
 export function SettingsScreen({
-  activeBook,
+  activeBookProfile,
   onChangeActiveBook,
   onEditTopBooks,
   onSignOut,
@@ -81,7 +81,12 @@ export function SettingsScreen({
         )}
       </View>
 
-      <ActiveBookCard activeBook={activeBook} onChangeActiveBook={onChangeActiveBook} />
+      <ActiveBookCard
+        activeBook={activeBookProfile.books}
+        activeBookNote={activeBookProfile.active_book_note}
+        activeBookStatus={activeBookProfile.active_book_status}
+        onChangeActiveBook={onChangeActiveBook}
+      />
       <TopBooksCard topBooks={topBooks} onPress={onEditTopBooks} />
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 

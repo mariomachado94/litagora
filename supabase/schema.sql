@@ -31,6 +31,9 @@ create table public.books (
 create table public.user_book_profiles (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   active_book_id uuid references public.books(id) on delete set null,
+  active_book_status text not null default 'starting' check (
+    active_book_status in ('starting', 'underway', 'halfway', 'final_stretch', 'finished')
+  ),
   active_book_note text,
   active_book_updated_at timestamptz,
   updated_at timestamptz not null default now()

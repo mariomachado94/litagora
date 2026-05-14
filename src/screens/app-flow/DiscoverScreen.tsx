@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
+import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { loadTopBooks } from '@/src/lib/topBooks';
 import { supabase } from '@/src/lib/supabase';
@@ -14,17 +15,22 @@ import {
   DiscoverableReaderRow,
   Profile,
   TopBook,
+  ActiveBookStatus,
 } from '@/src/types/domain';
 
 type DiscoverScreenProps = {
   activeBook: Book;
+  activeBookNote: string | null;
+  activeBookStatus: ActiveBookStatus;
   onChangeActiveBook: () => void;
-  onOpenProfile: (profile: Profile) => void;
+  onOpenProfile: (reader: DiscoverableReader & { profiles: Profile }) => void;
   userId: string;
 };
 
 export function DiscoverScreen({
   activeBook,
+  activeBookNote,
+  activeBookStatus,
   onChangeActiveBook,
   onOpenProfile,
   userId,
@@ -65,6 +71,8 @@ export function DiscoverScreen({
         .select(
           `
           user_id,
+          active_book_status,
+          active_book_note,
           profiles:user_id (
             id,
             display_name,
@@ -85,6 +93,8 @@ export function DiscoverScreen({
       } else {
         const normalizedReaders = ((data ?? []) as DiscoverableReaderRow[]).map((reader) => ({
           user_id: reader.user_id,
+          active_book_status: reader.active_book_status,
+          active_book_note: reader.active_book_note,
           profiles: Array.isArray(reader.profiles) ? reader.profiles[0] ?? null : reader.profiles,
         }));
 
@@ -104,7 +114,12 @@ export function DiscoverScreen({
 
   return (
     <View style={[styles.insetContentWithTopSpacing, styles.shellBody]}>
-      <ActiveBookCard activeBook={activeBook} onChangeActiveBook={onChangeActiveBook} />
+      <ActiveBookCard
+        activeBook={activeBook}
+        activeBookNote={activeBookNote}
+        activeBookStatus={activeBookStatus}
+        onChangeActiveBook={onChangeActiveBook}
+      />
 
       {readerError ? <Text style={styles.errorText}>{readerError}</Text> : null}
 
@@ -140,17 +155,25 @@ export function DiscoverScreen({
             const profile = reader.profiles;
 
             return (
-              <Pressable onPress={() => onOpenProfile(profile)} style={styles.readerCard}>
+              <Pressable onPress={() => onOpenProfile(reader)} style={styles.readerCard}>
                 <View style={styles.avatarPlaceholder}>
                   <Text style={styles.avatarText}>
                     {profile.display_name.slice(0, 1).toUpperCase()}
                   </Text>
                 </View>
                 <View style={styles.readerCardBody}>
-                  <Text style={styles.readerName}>
-                    {profile.display_name}
-                    {profile.age ? `, ${profile.age}` : ''}
-                  </Text>
+                  <View style={styles.readerCardHeader}>
+                    <Text style={[styles.readerName, styles.readerCardHeaderName]}>
+                      {profile.display_name}
+                      {profile.age ? `, ${profile.age}` : ''}
+                    </Text>
+                    <View style={styles.readerActiveBookStatus}>
+                      <ActiveBookStatusPill status={reader.active_book_status} />
+                      {reader.active_book_note ? (
+                        <Text style={styles.readerActiveBookNote}>{reader.active_book_note}</Text>
+                      ) : null}
+                    </View>
+                  </View>
                   {profile.bio ? (
                     <Text style={styles.readerBio}>{profile.bio}</Text>
                   ) : (
@@ -169,12 +192,16 @@ export function DiscoverScreen({
 
 type ProfileDetailScreenProps = {
   activeBook: Book;
+  activeBookNote: string | null;
+  activeBookStatus: ActiveBookStatus;
   currentUserId: string;
   profile: Profile;
 };
 
 export function ProfileDetailScreen({
   activeBook,
+  activeBookNote,
+  activeBookStatus,
   currentUserId,
   profile,
 }: ProfileDetailScreenProps) {
@@ -259,6 +286,8 @@ export function ProfileDetailScreen({
         <Text style={styles.cardLabel}>Shared active book</Text>
         <Text style={styles.cardTitle}>{activeBook.title}</Text>
         <Text style={styles.cardMeta}>{activeBook.author}</Text>
+        <ActiveBookStatusPill status={activeBookStatus} />
+        {activeBookNote ? <Text style={styles.readerBio}>{activeBookNote}</Text> : null}
       </View>
 
       <TopBooksCard topBooks={topBooks} />
