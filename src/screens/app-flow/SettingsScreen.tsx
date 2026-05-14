@@ -1,24 +1,69 @@
-import { Pressable, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
+import { TopBooksCard } from '@/src/components/TopBooksCard';
+import { loadTopBooks } from '@/src/lib/topBooks';
 import { styles } from '@/src/styles/appStyles';
-import { Book, Profile } from '@/src/types/domain';
+import { Book, Profile, TopBook } from '@/src/types/domain';
 
 type SettingsScreenProps = {
   activeBook: Book;
   onChangeActiveBook: () => void;
+  onEditTopBooks: () => void;
   onSignOut: () => void;
   profile: Profile;
+  userId: string;
 };
 
 export function SettingsScreen({
   activeBook,
   onChangeActiveBook,
+  onEditTopBooks,
   onSignOut,
   profile,
+  userId,
 }: SettingsScreenProps) {
+  const [topBooks, setTopBooks] = useState<TopBook[]>([]);
+  const [topBooksError, setTopBooksError] = useState<string | null>(null);
+  const isFocused = useIsFocused();
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    let isMounted = true;
+
+    async function refreshTopBooks() {
+      setTopBooksError(null);
+
+      const { topBooks: nextTopBooks, errorMessage } = await loadTopBooks(userId);
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (errorMessage) {
+        setTopBooksError(errorMessage);
+      } else {
+        setTopBooks(nextTopBooks);
+      }
+    }
+
+    refreshTopBooks();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isFocused, userId]);
+
   return (
-    <View style={styles.insetContentWithTopSpacing}>
+    <ScrollView
+      contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+      keyboardShouldPersistTaps="handled"
+      style={styles.shellBody}>
       <View style={styles.profileHero}>
         <View style={styles.largeAvatarPlaceholder}>
           <Text style={styles.largeAvatarText}>
@@ -37,12 +82,14 @@ export function SettingsScreen({
       </View>
 
       <ActiveBookCard activeBook={activeBook} onChangeActiveBook={onChangeActiveBook} />
+      <TopBooksCard topBooks={topBooks} onPress={onEditTopBooks} />
+      {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       <View style={styles.actions}>
         <Pressable onPress={onSignOut} style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>Sign out</Text>
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }

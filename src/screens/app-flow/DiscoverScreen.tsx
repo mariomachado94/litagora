@@ -3,10 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
+import { TopBooksCard } from '@/src/components/TopBooksCard';
+import { loadTopBooks } from '@/src/lib/topBooks';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { Book, DiscoverableReader, DiscoverableReaderRow, Profile } from '@/src/types/domain';
+import {
+  Book,
+  DiscoverableReader,
+  DiscoverableReaderRow,
+  Profile,
+  TopBook,
+} from '@/src/types/domain';
 
 type DiscoverScreenProps = {
   activeBook: Book;
@@ -173,6 +181,34 @@ export function ProfileDetailScreen({
   const [isSendingRequest, setIsSendingRequest] = useState(false);
   const [requestStatus, setRequestStatus] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [topBooks, setTopBooks] = useState<TopBook[]>([]);
+  const [topBooksError, setTopBooksError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function refreshTopBooks() {
+      setTopBooksError(null);
+
+      const { topBooks: nextTopBooks, errorMessage } = await loadTopBooks(profile.id);
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (errorMessage) {
+        setTopBooksError(errorMessage);
+      } else {
+        setTopBooks(nextTopBooks);
+      }
+    }
+
+    refreshTopBooks();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [profile.id]);
 
   async function sendConnectionRequest() {
     if (!supabase) {
@@ -225,12 +261,8 @@ export function ProfileDetailScreen({
         <Text style={styles.cardMeta}>{activeBook.author}</Text>
       </View>
 
-      <View style={styles.emptyPanel}>
-        <Text style={styles.emptyTitle}>Top books coming soon.</Text>
-        <Text style={styles.emptyStateText}>
-          This section will show taste and compatibility once top books are wired.
-        </Text>
-      </View>
+      <TopBooksCard topBooks={topBooks} />
+      {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
       {requestStatus ? <Text style={styles.successText}>{requestStatus}</Text> : null}

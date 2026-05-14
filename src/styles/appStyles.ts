@@ -19,6 +19,10 @@ export const styles = StyleSheet.create({
   content: {
     gap: 18,
   },
+  onboardingFlowContainer: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: 0,
+  },
   appContent: {
     gap: 16,
   },
@@ -28,6 +32,12 @@ export const styles = StyleSheet.create({
   },
   insetContentWithTopSpacing: {
     gap: 16,
+    paddingHorizontal: 24,
+    paddingTop: 14,
+  },
+  insetScrollContentWithTopSpacing: {
+    gap: 16,
+    paddingBottom: 24,
     paddingHorizontal: 24,
     paddingTop: 14,
   },
@@ -206,6 +216,9 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
+  bookSearchResults: {
+    maxHeight: 198,
+  },
   dropdownOption: {
     alignItems: 'center',
     backgroundColor: palette.panel,
@@ -315,6 +328,66 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     height: 72,
     width: 48,
+  },
+  topBooksCard: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 14,
+    padding: 16,
+  },
+  topBooksHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  topBooksHeaderText: {
+    flex: 1,
+    gap: 6,
+  },
+  topBookShelf: {
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  topBookCoverPlaceholder: {
+    alignItems: 'center',
+    backgroundColor: '#e5e2dc',
+    borderColor: palette.line,
+    borderRadius: 4,
+    borderWidth: 1,
+    flex: 1,
+    height: 88,
+    justifyContent: 'center',
+    maxWidth: 58,
+    minWidth: 42,
+  },
+  topBookCoverSelected: {
+    backgroundColor: '#f3e4eb',
+    borderColor: palette.accent,
+  },
+  topBookCoverNumber: {
+    color: palette.accentDark,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  selectedTopBooksList: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  selectedTopBookRow: {
+    alignItems: 'center',
+    borderBottomColor: palette.line,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: 76,
+    padding: 12,
   },
   cardLabel: {
     color: palette.accent,

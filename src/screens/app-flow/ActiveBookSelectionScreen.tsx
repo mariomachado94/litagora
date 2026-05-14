@@ -1,5 +1,14 @@
 import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
 import { seedBooks } from '@/src/data/seedBooks';
@@ -99,32 +108,37 @@ function ActiveBookPicker({
 
       {searchQuery.trim() ? (
         <View style={styles.dropdown}>
-          {visibleBooks.map((book, index) => {
-            const isSelecting = selectedExternalId === book.external_id;
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+            style={styles.bookSearchResults}>
+            {visibleBooks.map((book, index) => {
+              const isSelecting = selectedExternalId === book.external_id;
 
-            return (
-              <Pressable
-                disabled={selectedExternalId !== null}
-                key={book.external_id}
-                onPress={() => selectActiveBook(book)}
-                style={[
-                  styles.dropdownOption,
-                  index < visibleBooks.length - 1 && styles.dropdownOptionBorder,
-                  selectedExternalId !== null && styles.disabled,
-                ]}>
-                <View style={styles.bookOptionText}>
-                  <Text style={styles.bookTitle}>{book.title}</Text>
-                  <Text style={styles.bookAuthor}>{book.author}</Text>
-                </View>
-                {isSelecting ? <ActivityIndicator color={palette.accent} size="small" /> : null}
-              </Pressable>
-            );
-          })}
-          {visibleBooks.length === 0 ? (
-            <View style={styles.emptyDropdown}>
-              <Text style={styles.emptyStateText}>No placeholder books match that search yet.</Text>
-            </View>
-          ) : null}
+              return (
+                <Pressable
+                  disabled={selectedExternalId !== null}
+                  key={book.external_id}
+                  onPress={() => selectActiveBook(book)}
+                  style={[
+                    styles.dropdownOption,
+                    index < visibleBooks.length - 1 && styles.dropdownOptionBorder,
+                    selectedExternalId !== null && styles.disabled,
+                  ]}>
+                  <View style={styles.bookOptionText}>
+                    <Text style={styles.bookTitle}>{book.title}</Text>
+                    <Text style={styles.bookAuthor}>{book.author}</Text>
+                  </View>
+                  {isSelecting ? <ActivityIndicator color={palette.accent} size="small" /> : null}
+                </Pressable>
+              );
+            })}
+            {visibleBooks.length === 0 ? (
+              <View style={styles.emptyDropdown}>
+                <Text style={styles.emptyStateText}>No placeholder books match that search yet.</Text>
+              </View>
+            ) : null}
+          </ScrollView>
         </View>
       ) : null}
 
@@ -149,17 +163,27 @@ export function ActiveBookSelectionScreen({
   onSignOut,
 }: ActiveBookSelectionScreenProps) {
   return (
-    <Screen>
-      <ActiveBookPicker
-        bodyText={`Hi ${displayName}. This book controls who you can discover first.`}
-        userId={userId}
-        onActiveBookSelected={onActiveBookSelected}
-        footer={
-          <Pressable onPress={onSignOut} style={styles.linkButton}>
-            <Text style={styles.linkButtonText}>Sign out</Text>
-          </Pressable>
-        }
-      />
+    <Screen style={styles.onboardingFlowContainer}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.shellBody}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+          keyboardShouldPersistTaps="handled"
+          style={styles.shellBody}>
+          <ActiveBookPicker
+            bodyText={`Hi ${displayName}. This book controls who you can discover first.`}
+            userId={userId}
+            onActiveBookSelected={onActiveBookSelected}
+            footer={
+              <Pressable onPress={onSignOut} style={styles.linkButton}>
+                <Text style={styles.linkButtonText}>Sign out</Text>
+              </Pressable>
+            }
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
@@ -174,12 +198,20 @@ export function ActiveBookChangeScreen({
   onActiveBookSelected,
 }: ActiveBookChangeScreenProps) {
   return (
-    <View style={styles.insetContentWithTopSpacing}>
-      <ActiveBookPicker
-        bodyText="This book will be used to find other readers in Discovery"
-        userId={userId}
-        onActiveBookSelected={onActiveBookSelected}
-      />
-    </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.shellBody}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+        keyboardShouldPersistTaps="handled"
+        style={styles.shellBody}>
+        <ActiveBookPicker
+          bodyText="This book will be used to find other readers in Discovery"
+          userId={userId}
+          onActiveBookSelected={onActiveBookSelected}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

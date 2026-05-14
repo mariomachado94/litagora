@@ -15,6 +15,7 @@ import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
 import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
 import { RequestDetailScreen, RequestsScreen } from './RequestsScreen';
 import { SettingsScreen } from './SettingsScreen';
+import { TopBooksEditScreen } from './TopBooksScreen';
 
 type MainTabsParamList = {
   Profile: undefined;
@@ -28,6 +29,7 @@ type AppStackParamList = {
   RequestDetail: { request: ConnectionRequest };
   ProfileDetail: { activeBook: Book; profile: Profile };
   ActiveBookChange: undefined;
+  TopBooksEdit: undefined;
   ChatThread: { match: Match };
 };
 
@@ -156,8 +158,10 @@ export function MainAppScreen({
                   <SettingsScreen
                     activeBook={activeBook}
                     onChangeActiveBook={() => navigation.navigate('ActiveBookChange')}
+                    onEditTopBooks={() => navigation.navigate('TopBooksEdit')}
                     onSignOut={onSignOut}
                     profile={profile}
+                    userId={userId}
                   />
                 )}
               </Tab.Screen>
@@ -244,6 +248,9 @@ export function MainAppScreen({
               }}
             />
           )}
+        </Stack.Screen>
+        <Stack.Screen name="TopBooksEdit" options={{ title: 'Set your top books' }}>
+          {() => <TopBooksEditScreen userId={userId} />}
         </Stack.Screen>
         <Stack.Screen
           name="ChatThread"

@@ -20,6 +20,18 @@ export type ActiveBookProfile = {
   books: Book | null;
 };
 
+export type TopBook = {
+  user_id: string;
+  book_id: string;
+  note: string | null;
+  position: number;
+  books: Book | null;
+};
+
+export type TopBookRow = Omit<TopBook, 'books'> & {
+  books: Book | Book[] | null;
+};
+
 export type DiscoverableReader = {
   user_id: string;
   profiles: Profile | null;

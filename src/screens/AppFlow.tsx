@@ -15,6 +15,7 @@ import { supabase } from '@/src/lib/supabase';
 import { ActiveBookSelectionScreen } from '@/src/screens/app-flow/ActiveBookSelectionScreen';
 import { MainAppScreen } from '@/src/screens/app-flow/MainAppScreen';
 import { ProfileSetupScreen } from '@/src/screens/app-flow/ProfileSetupScreen';
+import { TopBooksSetupScreen } from '@/src/screens/app-flow/TopBooksScreen';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { ActiveBookProfile, Profile } from '@/src/types/domain';
@@ -162,6 +163,7 @@ export function SignedOutScreen() {
 export function SignedInScreen({ session }: { session: Session }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [activeBookProfile, setActiveBookProfile] = useState<ActiveBookProfile | null>(null);
+  const [shouldShowTopBooksOnboarding, setShouldShowTopBooksOnboarding] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -290,9 +292,22 @@ export function SignedInScreen({ session }: { session: Session }) {
         userId={session.user.id}
         onActiveBookSelected={(nextActiveBookProfile) => {
           setActiveBookProfile(nextActiveBookProfile);
+          setShouldShowTopBooksOnboarding(true);
         }}
         onSignOut={signOut}
       />
+    );
+  }
+
+  if (shouldShowTopBooksOnboarding) {
+    return (
+      <Screen style={styles.onboardingFlowContainer}>
+        <TopBooksSetupScreen
+          userId={session.user.id}
+          onDone={() => setShouldShowTopBooksOnboarding(false)}
+          onSignOut={signOut}
+        />
+      </Screen>
     );
   }
 

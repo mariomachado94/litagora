@@ -117,7 +117,7 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
   return (
     <View style={styles.appContent}>
       {isLoadingMatches && matches.length === 0 ? (
-        <View style={[styles.centeredPanel, styles.statusInset]}>
+        <View style={[styles.centeredPanel, styles.statusInset, styles.chatEmptyState]}>
           <ActivityIndicator color={palette.accent} />
           <Text style={styles.mutedText}>Loading chats</Text>
         </View>
