@@ -537,6 +537,9 @@ export const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
   },
+  avatarImage: {
+    overflow: 'hidden',
+  },
   readerCardBody: {
     flex: 1,
     gap: 4,
@@ -600,6 +603,15 @@ export const styles = StyleSheet.create({
     gap: 10,
     padding: 18,
   },
+  profileHeroHeader: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  profileHeroHeaderSpacer: {
+    width: 58,
+  },
   largeAvatarPlaceholder: {
     alignItems: 'center',
     backgroundColor: '#f3e4eb',
@@ -612,6 +624,21 @@ export const styles = StyleSheet.create({
     color: palette.accentDark,
     fontSize: 30,
     fontWeight: '900',
+  },
+  largeAvatarImage: {
+    borderRadius: 36,
+    height: 72,
+    overflow: 'hidden',
+    width: 72,
+  },
+  profilePhotoEditPanel: {
+    alignItems: 'center',
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 14,
+    padding: 18,
   },
   profileName: {
     color: palette.ink,

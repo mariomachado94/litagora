@@ -14,6 +14,7 @@ import { ActiveBookChangeScreen } from './ActiveBookSelectionScreen';
 import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
 import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
 import { RequestDetailScreen, RequestsScreen } from './RequestsScreen';
+import { ProfileEditScreen } from './ProfileEditScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { TopBooksEditScreen } from './TopBooksScreen';
 
@@ -33,6 +34,7 @@ type AppStackParamList = {
     activeBookStatus: ActiveBookProfile['active_book_status'];
     profile: Profile;
   };
+  ProfileEdit: undefined;
   ActiveBookChange: undefined;
   TopBooksEdit: undefined;
   ChatThread: { match: Match };
@@ -58,7 +60,12 @@ export function MainAppScreen({
 }: MainAppScreenProps) {
   const activeBook = activeBookProfile.books;
   const [activeTab, setActiveTab] = useState<'Profile' | 'Discover' | 'Chats'>('Discover');
+  const [currentProfile, setCurrentProfile] = useState(profile);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
+
+  useEffect(() => {
+    setCurrentProfile(profile);
+  }, [profile]);
 
   useEffect(() => {
     let isMounted = true;
@@ -164,9 +171,10 @@ export function MainAppScreen({
                   <SettingsScreen
                     activeBookProfile={activeBookProfile}
                     onChangeActiveBook={() => navigation.navigate('ActiveBookChange')}
+                    onEditProfile={() => navigation.navigate('ProfileEdit')}
                     onEditTopBooks={() => navigation.navigate('TopBooksEdit')}
                     onSignOut={onSignOut}
-                    profile={profile}
+                    profile={currentProfile}
                     userId={userId}
                   />
                 )}
@@ -258,6 +266,19 @@ export function MainAppScreen({
               onCancel={() => navigation.goBack()}
               onActiveBookSelected={(nextActiveBookProfile) => {
                 onActiveBookChanged(nextActiveBookProfile);
+                navigation.goBack();
+              }}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="ProfileEdit" options={{ title: 'Edit profile' }}>
+          {({ navigation }) => (
+            <ProfileEditScreen
+              profile={currentProfile}
+              userId={userId}
+              onCancel={() => navigation.goBack()}
+              onProfileSaved={(nextProfile) => {
+                setCurrentProfile(nextProfile);
                 navigation.goBack();
               }}
             />

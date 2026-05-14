@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
+import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { loadTopBooks } from '@/src/lib/topBooks';
 import { supabase } from '@/src/lib/supabase';
@@ -77,7 +78,8 @@ export function DiscoverScreen({
             id,
             display_name,
             age,
-            bio
+            bio,
+            photo_url
           )
         `,
         )
@@ -156,11 +158,7 @@ export function DiscoverScreen({
 
             return (
               <Pressable onPress={() => onOpenProfile(reader)} style={styles.readerCard}>
-                <View style={styles.avatarPlaceholder}>
-                  <Text style={styles.avatarText}>
-                    {profile.display_name.slice(0, 1).toUpperCase()}
-                  </Text>
-                </View>
+                <ProfileAvatar profile={profile} />
                 <View style={styles.readerCardBody}>
                   <View style={styles.readerCardHeader}>
                     <Text style={[styles.readerName, styles.readerCardHeaderName]}>
@@ -266,11 +264,7 @@ export function ProfileDetailScreen({
   return (
     <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.profileHero}>
-        <View style={styles.largeAvatarPlaceholder}>
-          <Text style={styles.largeAvatarText}>
-            {profile.display_name.slice(0, 1).toUpperCase()}
-          </Text>
-        </View>
+        <ProfileAvatar profile={profile} size="large" />
         <Text style={styles.profileName}>
           {profile.display_name}
           {profile.age ? `, ${profile.age}` : ''}

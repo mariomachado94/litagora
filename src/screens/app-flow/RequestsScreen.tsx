@@ -2,6 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { loadTopBooks } from '@/src/lib/topBooks';
 import { supabase } from '@/src/lib/supabase';
@@ -89,7 +90,8 @@ export function RequestsScreen({
             id,
             display_name,
             age,
-            bio
+            bio,
+            photo_url
           ),
           books:anchor_book_id (
             id,
@@ -189,11 +191,7 @@ export function RequestsScreen({
                 disabled={!request.profiles}
                 onPress={() => onOpenRequest(request)}
                 style={styles.requestProfileRow}>
-                <View style={styles.avatarPlaceholder}>
-                  <Text style={styles.avatarText}>
-                    {request.profiles?.display_name.slice(0, 1).toUpperCase() ?? '?'}
-                  </Text>
-                </View>
+                <ProfileAvatar profile={request.profiles} />
                 <View style={styles.readerCardBody}>
                   <Text style={styles.readerName}>
                     {request.profiles?.display_name ?? 'Unknown reader'}
@@ -300,11 +298,7 @@ export function RequestDetailScreen({
   return (
     <View style={styles.insetContentWithTopSpacing}>
       <View style={styles.profileHero}>
-        <View style={styles.largeAvatarPlaceholder}>
-          <Text style={styles.largeAvatarText}>
-            {profile.display_name.slice(0, 1).toUpperCase()}
-          </Text>
-        </View>
+        <ProfileAvatar profile={profile} size="large" />
         <Text style={styles.profileName}>
           {profile.display_name}
           {profile.age ? `, ${profile.age}` : ''}

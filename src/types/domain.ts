@@ -3,6 +3,7 @@ export type Profile = {
   display_name: string;
   age: number | null;
   bio: string | null;
+  photo_url: string | null;
 };
 
 export type Book = {

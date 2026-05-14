@@ -39,6 +39,12 @@
             "backgroundColor": "#000000"
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Bookie to access your photos so you can choose a profile picture."
+        }
       ]
     ],
     "experiments": {

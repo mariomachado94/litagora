@@ -73,7 +73,7 @@ export function ProfileSetupScreen({
         },
         { onConflict: 'id' },
       )
-      .select('id, display_name, age, bio')
+      .select('id, display_name, age, bio, photo_url')
       .single();
 
     setIsSaving(false);

@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -65,13 +66,15 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
             id,
             display_name,
             age,
-            bio
+            bio,
+            photo_url
           ),
           userB:user_b_id (
             id,
             display_name,
             age,
-            bio
+            bio,
+            photo_url
           ),
           books:origin_book_id (
             id,
@@ -144,11 +147,7 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
                 key={match.id}
                 onPress={() => onOpenMatch(match)}
                 style={[styles.readerCard, styles.unifiedReaderCard, styles.unifiedListRow]}>
-                <View style={styles.avatarPlaceholder}>
-                  <Text style={styles.avatarText}>
-                    {otherProfile?.display_name.slice(0, 1).toUpperCase() ?? '?'}
-                  </Text>
-                </View>
+                <ProfileAvatar profile={otherProfile} />
                 <View style={styles.readerCardBody}>
                   <Text style={styles.readerName}>
                     {otherProfile?.display_name ?? 'Unknown reader'}

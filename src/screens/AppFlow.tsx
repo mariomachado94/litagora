@@ -180,7 +180,7 @@ export function SignedInScreen({ session }: { session: Session }) {
 
       const { data: profileData, error: profileLoadError } = await supabase
         .from('profiles')
-        .select('id, display_name, age, bio')
+        .select('id, display_name, age, bio, photo_url')
         .eq('id', session.user.id)
         .maybeSingle();
 

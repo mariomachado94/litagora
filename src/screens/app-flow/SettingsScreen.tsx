@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
+import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { loadTopBooks } from '@/src/lib/topBooks';
 import { styles } from '@/src/styles/appStyles';
@@ -11,6 +12,7 @@ import { ActiveBookProfile, Book, Profile, TopBook } from '@/src/types/domain';
 type SettingsScreenProps = {
   activeBookProfile: ActiveBookProfile & { books: Book };
   onChangeActiveBook: () => void;
+  onEditProfile: () => void;
   onEditTopBooks: () => void;
   onSignOut: () => void;
   profile: Profile;
@@ -20,6 +22,7 @@ type SettingsScreenProps = {
 export function SettingsScreen({
   activeBookProfile,
   onChangeActiveBook,
+  onEditProfile,
   onEditTopBooks,
   onSignOut,
   profile,
@@ -65,10 +68,12 @@ export function SettingsScreen({
       keyboardShouldPersistTaps="handled"
       style={styles.shellBody}>
       <View style={styles.profileHero}>
-        <View style={styles.largeAvatarPlaceholder}>
-          <Text style={styles.largeAvatarText}>
-            {profile.display_name.slice(0, 1).toUpperCase()}
-          </Text>
+        <View style={styles.profileHeroHeader}>
+          <View style={styles.profileHeroHeaderSpacer} />
+          <ProfileAvatar profile={profile} size="large" />
+          <Pressable onPress={onEditProfile} style={styles.activeBookChangeButton}>
+            <Text style={styles.activeBookChangeButtonText}>Edit</Text>
+          </Pressable>
         </View>
         <Text style={styles.profileName}>
           {profile.display_name}
