@@ -199,6 +199,8 @@ type ProfileDetailScreenProps = {
   showRequestAction?: boolean;
 };
 
+type ProfileActionState = 'checking' | 'connected' | 'pending' | 'can-send';
+
 export function ProfileDetailScreen({
   activeBook,
   activeBookNote,
@@ -213,6 +215,9 @@ export function ProfileDetailScreen({
   const [requestError, setRequestError] = useState<string | null>(null);
   const [topBooks, setTopBooks] = useState<TopBook[]>([]);
   const [topBooksError, setTopBooksError] = useState<string | null>(null);
+  const [profileActionState, setProfileActionState] = useState<ProfileActionState>(
+    showRequestAction ? 'checking' : 'can-send',
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -240,6 +245,70 @@ export function ProfileDetailScreen({
     };
   }, [profile.id]);
 
+  useEffect(() => {
+    if (!showRequestAction || !supabase) {
+      setProfileActionState('can-send');
+      return;
+    }
+
+    const client = supabase;
+    let isMounted = true;
+
+    async function refreshConnectionStatus() {
+      setProfileActionState('checking');
+      setRequestError(null);
+
+      const { data: matchData, error: matchError } = await client
+        .from('matches')
+        .select('id')
+        .or(
+          `and(user_a_id.eq.${currentUserId},user_b_id.eq.${profile.id}),and(user_a_id.eq.${profile.id},user_b_id.eq.${currentUserId})`,
+        )
+        .limit(1);
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (matchError) {
+        setRequestError(matchError.message);
+        setProfileActionState('can-send');
+        return;
+      }
+
+      if ((matchData ?? []).length > 0) {
+        setProfileActionState('connected');
+        return;
+      }
+
+      const { data: requestData, error: requestError } = await client
+        .from('connection_requests')
+        .select('id')
+        .eq('status', 'pending')
+        .or(
+          `and(from_user_id.eq.${currentUserId},to_user_id.eq.${profile.id}),and(from_user_id.eq.${profile.id},to_user_id.eq.${currentUserId})`,
+        )
+        .limit(1);
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (requestError) {
+        setRequestError(requestError.message);
+        setProfileActionState('can-send');
+      } else {
+        setProfileActionState((requestData ?? []).length > 0 ? 'pending' : 'can-send');
+      }
+    }
+
+    refreshConnectionStatus();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUserId, profile.id, showRequestAction]);
+
   async function sendConnectionRequest() {
     if (!supabase) {
       return;
@@ -264,6 +333,7 @@ export function ProfileDetailScreen({
     }
 
     setRequestStatus('Request sent.');
+    setProfileActionState('pending');
   }
 
   return (
@@ -297,7 +367,26 @@ export function ProfileDetailScreen({
       {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
       {showRequestAction && requestStatus ? <Text style={styles.successText}>{requestStatus}</Text> : null}
 
-      {showRequestAction ? (
+      {showRequestAction && profileActionState === 'checking' ? (
+        <View style={[styles.connectionStatusLabel, styles.disabled]}>
+          <ActivityIndicator color={palette.accent} size="small" />
+          <Text style={styles.connectionStatusLabelText}>Checking connection</Text>
+        </View>
+      ) : null}
+
+      {showRequestAction && profileActionState === 'connected' ? (
+        <View style={styles.connectionStatusLabel}>
+          <Text style={styles.connectionStatusLabelText}>Connected</Text>
+        </View>
+      ) : null}
+
+      {showRequestAction && profileActionState === 'pending' ? (
+        <View style={styles.connectionStatusLabel}>
+          <Text style={styles.connectionStatusLabelText}>Request Pending</Text>
+        </View>
+      ) : null}
+
+      {showRequestAction && profileActionState === 'can-send' ? (
         <Pressable
           disabled={isSendingRequest || requestStatus !== null}
           onPress={sendConnectionRequest}

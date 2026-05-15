@@ -824,6 +824,23 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  connectionStatusLabel: {
+    alignItems: 'center',
+    backgroundColor: '#f6f6f4',
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    minHeight: 52,
+    paddingHorizontal: 16,
+  },
+  connectionStatusLabelText: {
+    color: palette.accentDark,
+    fontSize: 16,
+    fontWeight: '700',
+  },
   linkButton: {
     alignItems: 'center',
     minHeight: 44,
