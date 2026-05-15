@@ -824,6 +824,11 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  destructiveButtonText: {
+    color: '#b42318',
+    fontSize: 16,
+    fontWeight: '700',
+  },
   connectionStatusLabel: {
     alignItems: 'center',
     backgroundColor: '#f6f6f4',

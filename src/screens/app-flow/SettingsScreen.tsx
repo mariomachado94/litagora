@@ -97,7 +97,7 @@ export function SettingsScreen({
 
       <View style={styles.actions}>
         <Pressable onPress={onSignOut} style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>Sign out</Text>
+          <Text style={styles.destructiveButtonText}>Sign out</Text>
         </Pressable>
       </View>
     </ScrollView>
