@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
-import { SafeAreaView, StyleProp, View, ViewStyle } from 'react-native';
+import { StyleProp, View, ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { styles } from '@/src/styles/appStyles';
 
