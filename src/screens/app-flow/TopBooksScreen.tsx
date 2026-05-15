@@ -12,8 +12,9 @@ import {
 
 import { BookCover } from '@/src/components/BookCover';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { seedBooks } from '@/src/data/seedBooks';
+import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
 import { addTopBook, loadTopBooks, removeTopBook } from '@/src/lib/topBooks';
+import { useBookSearch } from '@/src/lib/useBookSearch';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { SeedBook, TopBook } from '@/src/types/domain';
@@ -34,16 +35,12 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
     () => new Set(topBooks.map((topBook) => topBook.books?.external_id).filter(Boolean)),
     [topBooks],
   );
-  const visibleBooks =
-    normalizedSearchQuery.length >= 1
-      ? seedBooks.filter(
-          (book) =>
-            !selectedExternalIds.has(book.external_id) &&
-            [book.title, book.author].some((value) =>
-              value?.toLowerCase().includes(normalizedSearchQuery),
-            ),
-        )
-      : [];
+  const {
+    books: searchResults,
+    errorMessage: searchErrorMessage,
+    isSearching,
+  } = useBookSearch(searchQuery, topBooks.length < 5);
+  const visibleBooks = searchResults.filter((book) => !selectedExternalIds.has(book.external_id));
 
   useEffect(() => {
     let isMounted = true;
@@ -129,19 +126,33 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
       )}
 
       <View style={styles.form}>
-        <TextInput
-          autoCapitalize="words"
-          editable={topBooks.length < 5}
-          onChangeText={(value) => {
-            setSearchQuery(value);
-            setErrorMessage(null);
-          }}
-          placeholder={topBooks.length >= 5 ? 'Top books are full' : 'Search'}
-          placeholderTextColor={palette.mutedInk}
-          returnKeyType="search"
-          style={styles.input}
-          value={searchQuery}
-        />
+        <View style={styles.searchInputShell}>
+          <TextInput
+            autoCapitalize="words"
+            editable={topBooks.length < 5}
+            onChangeText={(value) => {
+              setSearchQuery(value);
+              setErrorMessage(null);
+            }}
+            placeholder={topBooks.length >= 5 ? 'Top books are full' : 'Search'}
+            placeholderTextColor={palette.mutedInk}
+            returnKeyType="search"
+            style={[styles.input, styles.searchInput]}
+            value={searchQuery}
+          />
+          {searchQuery ? (
+            <Pressable
+              accessibilityLabel="Clear search"
+              hitSlop={8}
+              onPress={() => {
+                setSearchQuery('');
+                setErrorMessage(null);
+              }}
+              style={styles.searchClearButton}>
+              <Text style={styles.searchClearButtonText}>×</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {searchQuery.trim() && topBooks.length < 5 ? (
@@ -163,6 +174,11 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
                     index < visibleBooks.length - 1 && styles.dropdownOptionBorder,
                     (pendingExternalId !== null || pendingBookId !== null) && styles.disabled,
                   ]}>
+                  <BookCover
+                    coverUrl={book.cover_url}
+                    title={book.title}
+                    variant="searchResult"
+                  />
                   <View style={styles.bookOptionText}>
                     <Text style={styles.bookTitle}>{book.title}</Text>
                     <Text style={styles.bookAuthor}>{book.author}</Text>
@@ -171,9 +187,18 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
                 </Pressable>
               );
             })}
-            {visibleBooks.length === 0 ? (
+            {isSearching ? (
               <View style={styles.emptyDropdown}>
-                <Text style={styles.emptyStateText}>No placeholder books match that search yet.</Text>
+                <ActivityIndicator color={palette.accent} size="small" />
+              </View>
+            ) : null}
+            {!isSearching && visibleBooks.length === 0 ? (
+              <View style={styles.emptyDropdown}>
+                <Text style={styles.emptyStateText}>
+                  {normalizedSearchQuery.length < MIN_BOOK_SEARCH_QUERY_LENGTH
+                    ? `Type at least ${MIN_BOOK_SEARCH_QUERY_LENGTH} characters.`
+                    : searchErrorMessage ?? 'No Open Library books match that search.'}
+                </Text>
               </View>
             ) : null}
           </ScrollView>

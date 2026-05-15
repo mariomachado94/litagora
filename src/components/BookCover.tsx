@@ -8,7 +8,7 @@ type BookCoverProps = {
   coverUrl?: string | null;
   fallback?: ReactNode;
   title?: string | null;
-  variant: 'active' | 'topList' | 'topShelf';
+  variant: 'active' | 'searchResult' | 'topList' | 'topShelf';
 };
 
 export function BookCover({ coverUrl, fallback, title, variant }: BookCoverProps) {
@@ -16,6 +16,8 @@ export function BookCover({ coverUrl, fallback, title, variant }: BookCoverProps
   const frameStyle =
     variant === 'active'
       ? styles.bookCoverFrame
+      : variant === 'searchResult'
+      ? styles.searchResultCoverFrame
       : variant === 'topList'
       ? styles.topBookListCoverFrame
       : styles.topBookShelfCoverFrame;

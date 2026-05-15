@@ -30,7 +30,7 @@ Implemented:
 
 - Email/password auth through Supabase Auth.
 - Profile setup with display name, age, and short bio.
-- Active book selection using a search-style placeholder selector backed by structured seed books.
+- Active book selection using Open Library search.
 - Lazy book persistence into the `books` table when a user selects a book.
 - Discover view for profiles with the same active book.
 - Profile detail from Discover.
@@ -43,7 +43,7 @@ Implemented:
 
 Still placeholder or rough:
 
-- Book search is not yet Open Library; it uses `src/data/seedBooks.ts`.
+- Open Library search is client-side for now; move it behind a Supabase Edge Function later if request identification, caching, or rate protection becomes necessary.
 - UI is intentionally functional, not polished.
 - Profile photos are not implemented.
 - Top books are not implemented, only placeholder sections.
@@ -76,7 +76,8 @@ Important files:
 - `app/index.tsx`: route entry and auth/session gate.
 - `src/screens/AppFlow.tsx`: current app flow screens and Supabase calls.
 - `src/types/domain.ts`: app domain types.
-- `src/data/seedBooks.ts`: temporary structured book search data.
+- `src/lib/bookSearch.ts`: Open Library search and result normalization.
+- `src/lib/useBookSearch.ts`: debounced book-search hook shared by active-book and top-book selection.
 - `src/styles/appStyles.ts`: shared styles.
 - `src/components/Screen.tsx`: shared screen wrapper.
 - `src/lib/supabase.ts`: Supabase client setup.
@@ -86,6 +87,13 @@ Frontend flow notes:
 
 - Discover and Chats reload data when their tabs are focused. They use a small sequence/ref guard so stale async Supabase responses from rapid tab switching cannot overwrite the current visible state. The `hasVisible...Ref` checks are intentional: if a list already has visible rows, refetch quietly instead of blanking the tab with a loading state.
 - Profile details, request details, chat threads, and active book changes are native stack pages, not in-place tab body swaps. Prefer stack navigation for new detail/edit flows unless there is a specific reason to keep a state-local subview.
+
+Book search notes:
+
+- Open Library is the current MVP default because its search is work-oriented, which better supports matching readers on the same human-intended book.
+- Google Books is volume/edition-oriented. It may be useful later for richer edition metadata, ISBN lookup, retail links, or previews, but using it for active-book matching could fragment readers across editions, publishers, formats, summaries, and translations.
+- Duplicate or confusing titles are partly unavoidable in book metadata. Many different works share titles, and external catalogs can include alternate editions, translations, adaptations, summaries, collected editions, and duplicate work records.
+- Cover thumbnails help distinguish results. If confusion remains, prefer enriching and ranking Open Library results before switching APIs: show `first_publish_year`, show `edition_count`, consider language or publisher, and bias ranking toward exact title matches, known authors, covers, and higher edition counts.
 
 ## Database
 
@@ -120,7 +128,7 @@ These were added because the Supabase project was created with automatic table e
 
 High priority:
 
-- Replace placeholder book selector with Open Library search.
+- Move Open Library search behind a Supabase Edge Function if client-side API traffic becomes too noisy.
 - Move accept-request behavior into a Postgres RPC so request update and match creation are atomic.
 - Tighten match uniqueness so `A/B` and `B/A` cannot both exist.
 - Add profile editing after setup.

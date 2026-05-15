@@ -231,6 +231,27 @@ export const styles = StyleSheet.create({
   searchBox: {
     marginTop: 2,
   },
+  searchInputShell: {
+    position: 'relative',
+  },
+  searchInput: {
+    paddingRight: 46,
+  },
+  searchClearButton: {
+    alignItems: 'center',
+    height: 32,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    width: 32,
+  },
+  searchClearButtonText: {
+    color: palette.mutedInk,
+    fontSize: 19,
+    fontWeight: '400',
+    lineHeight: 20,
+  },
   dropdown: {
     backgroundColor: palette.panel,
     borderColor: palette.line,
@@ -245,8 +266,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: palette.panel,
     flexDirection: 'row',
+    gap: 12,
     justifyContent: 'space-between',
-    minHeight: 66,
+    minHeight: 72,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -333,6 +355,16 @@ export const styles = StyleSheet.create({
     flex: 1,
     gap: 6,
   },
+  selectedBookPreview: {
+    alignItems: 'flex-start',
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+  },
   activeBookNoteBox: {
     backgroundColor: '#f6f6f4',
     borderColor: palette.line,
@@ -369,6 +401,16 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     height: 72,
     width: 48,
+  },
+  searchResultCoverFrame: {
+    alignItems: 'center',
+    backgroundColor: '#e5e2dc',
+    borderColor: palette.line,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 54,
+    justifyContent: 'center',
+    width: 36,
   },
   bookCoverImage: {
     overflow: 'hidden',

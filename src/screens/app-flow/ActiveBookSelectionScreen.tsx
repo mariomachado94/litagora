@@ -11,10 +11,12 @@ import {
 } from 'react-native';
 
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
+import { BookCover } from '@/src/components/BookCover';
 import { Screen } from '@/src/components/Screen';
-import { seedBooks } from '@/src/data/seedBooks';
 import { activeBookStatuses, defaultActiveBookStatus } from '@/src/lib/activeBookStatus';
+import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
 import { supabase } from '@/src/lib/supabase';
+import { useBookSearch } from '@/src/lib/useBookSearch';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { ActiveBookProfile, ActiveBookStatus, Book, SeedBook } from '@/src/types/domain';
@@ -56,14 +58,11 @@ function ActiveBookPicker({
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
-  const visibleBooks =
-    normalizedSearchQuery.length >= 1
-      ? seedBooks.filter((book) =>
-          [book.title, book.author].some((value) =>
-            value?.toLowerCase().includes(normalizedSearchQuery),
-          ),
-        )
-      : [];
+  const {
+    books: visibleBooks,
+    errorMessage: searchErrorMessage,
+    isSearching,
+  } = useBookSearch(searchQuery, shouldShowResults);
 
   function selectDraftBook(seedBook: SeedBook) {
     setSelectedBook(seedBook);
@@ -129,21 +128,37 @@ function ActiveBookPicker({
       <Text style={styles.body}>{bodyText}</Text>
 
       <View style={styles.searchBox}>
-        <TextInput
-          autoCapitalize="words"
-          onChangeText={(value) => {
-            setSearchQuery(value);
-            setSelectedBook(null);
-            setShouldShowResults(true);
-            setErrorMessage(null);
-          }}
-          onFocus={() => setShouldShowResults(true)}
-          placeholder="Search"
-          placeholderTextColor={palette.mutedInk}
-          returnKeyType="search"
-          style={styles.input}
-          value={searchQuery}
-        />
+        <View style={styles.searchInputShell}>
+          <TextInput
+            autoCapitalize="words"
+            onChangeText={(value) => {
+              setSearchQuery(value);
+              setSelectedBook(null);
+              setShouldShowResults(true);
+              setErrorMessage(null);
+            }}
+            onFocus={() => setShouldShowResults(true)}
+            placeholder="Search"
+            placeholderTextColor={palette.mutedInk}
+            returnKeyType="search"
+            style={[styles.input, styles.searchInput]}
+            value={searchQuery}
+          />
+          {searchQuery ? (
+            <Pressable
+              accessibilityLabel="Clear search"
+              hitSlop={8}
+              onPress={() => {
+                setSearchQuery('');
+                setSelectedBook(null);
+                setShouldShowResults(false);
+                setErrorMessage(null);
+              }}
+              style={styles.searchClearButton}>
+              <Text style={styles.searchClearButtonText}>×</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {shouldShowResults && searchQuery.trim() ? (
@@ -165,6 +180,11 @@ function ActiveBookPicker({
                     index < visibleBooks.length - 1 && styles.dropdownOptionBorder,
                     isSaving && styles.disabled,
                   ]}>
+                  <BookCover
+                    coverUrl={book.cover_url}
+                    title={book.title}
+                    variant="searchResult"
+                  />
                   <View style={styles.bookOptionText}>
                     <Text style={styles.bookTitle}>{book.title}</Text>
                     <Text style={styles.bookAuthor}>{book.author}</Text>
@@ -175,12 +195,32 @@ function ActiveBookPicker({
                 </Pressable>
               );
             })}
-            {visibleBooks.length === 0 ? (
+            {isSearching ? (
               <View style={styles.emptyDropdown}>
-                <Text style={styles.emptyStateText}>No placeholder books match that search yet.</Text>
+                <ActivityIndicator color={palette.accent} size="small" />
+              </View>
+            ) : null}
+            {!isSearching && visibleBooks.length === 0 ? (
+              <View style={styles.emptyDropdown}>
+                <Text style={styles.emptyStateText}>
+                  {normalizedSearchQuery.length < MIN_BOOK_SEARCH_QUERY_LENGTH
+                    ? `Type at least ${MIN_BOOK_SEARCH_QUERY_LENGTH} characters.`
+                    : searchErrorMessage ?? 'No Open Library books match that search.'}
+                </Text>
               </View>
             ) : null}
           </ScrollView>
+        </View>
+      ) : null}
+
+      {selectedBook ? (
+        <View style={styles.selectedBookPreview}>
+          <BookCover coverUrl={selectedBook.cover_url} title={selectedBook.title} variant="active" />
+          <View style={styles.activeBookFilterText}>
+            <Text style={styles.cardLabel}>Selected book</Text>
+            <Text style={styles.cardTitle}>{selectedBook.title}</Text>
+            <Text style={styles.cardMeta}>{selectedBook.author ?? 'Unknown author'}</Text>
+          </View>
         </View>
       ) : null}
 

@@ -41,11 +41,10 @@ The current app flow code lives in `src/screens/AppFlow.tsx`.
 - Frontend: Expo React Native + TypeScript
 - Backend platform: Supabase Auth + Postgres + RLS
 - No custom backend server yet
-- External book search is still placeholder data in `src/data/seedBooks.ts`
+- External book search uses Open Library through `src/lib/bookSearch.ts`
 
 ## Likely Next Work
 
-- Replace placeholder book search with Open Library
 - Move accept-request logic into a Postgres RPC
 - Tighten match uniqueness
 - Add profile editing, photos, top books, and request intro messages
