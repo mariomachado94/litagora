@@ -157,27 +157,28 @@ export function DiscoverScreen({
             const profile = reader.profiles;
 
             return (
-              <Pressable onPress={() => onOpenProfile(reader)} style={styles.readerCard}>
-                <ProfileAvatar profile={profile} />
-                <View style={styles.readerCardBody}>
-                  <View style={styles.readerCardHeader}>
-                    <Text style={[styles.readerName, styles.readerCardHeaderName]}>
-                      {profile.display_name}
-                      {profile.age ? `, ${profile.age}` : ''}
-                    </Text>
-                    <View style={styles.readerActiveBookStatus}>
-                      <ActiveBookStatusPill status={reader.active_book_status} />
-                      {reader.active_book_note ? (
-                        <Text style={styles.readerActiveBookNote}>{reader.active_book_note}</Text>
-                      ) : null}
+              <Pressable
+                onPress={() => onOpenProfile(reader)}
+                style={[styles.readerCard, styles.discoveryReaderCard]}>
+                <View style={styles.discoveryReaderCardMain}>
+                  <ProfileAvatar profile={profile} />
+                  <View style={styles.readerCardBody}>
+                    <View style={styles.readerCardHeader}>
+                      <Text style={[styles.readerName, styles.readerCardHeaderName]}>
+                        {profile.display_name}
+                        {profile.age ? `, ${profile.age}` : ''}
+                      </Text>
+                      <View style={styles.readerActiveBookStatus}>
+                        <ActiveBookStatusPill status={reader.active_book_status} />
+                      </View>
                     </View>
                   </View>
-                  {profile.bio ? (
-                    <Text style={styles.readerBio}>{profile.bio}</Text>
-                  ) : (
-                    <Text style={styles.readerBioMuted}>No bio yet.</Text>
-                  )}
                 </View>
+                {reader.active_book_note ? (
+                  <View style={styles.readerActiveBookNoteBox}>
+                    <Text style={styles.readerActiveBookNoteText}>{reader.active_book_note}</Text>
+                  </View>
+                ) : null}
               </Pressable>
             );
           }}

@@ -546,6 +546,15 @@ export const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
   },
+  discoveryReaderCard: {
+    alignItems: 'stretch',
+    flexDirection: 'column',
+  },
+  discoveryReaderCardMain: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
   avatarPlaceholder: {
     alignItems: 'center',
     backgroundColor: '#f3e4eb',
@@ -596,11 +605,17 @@ export const styles = StyleSheet.create({
     gap: 6,
     maxWidth: 140,
   },
-  readerActiveBookNote: {
+  readerActiveBookNoteBox: {
+    backgroundColor: '#f6f6f4',
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 10,
+  },
+  readerActiveBookNoteText: {
     color: palette.mutedInk,
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'right',
+    fontSize: 13,
+    lineHeight: 18,
   },
   readerCardHeaderName: {
     flex: 1,
