@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  FlatList,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -177,7 +177,19 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
   const headerHeight = useHeaderHeight();
-  const visibleMessages = useMemo(() => [...messages].reverse(), [messages]);
+  const messagesScrollRef = useRef<ScrollView>(null);
+  const shouldScrollToBottomRef = useRef(false);
+
+  function scrollToBottomAfterRender() {
+    if (!shouldScrollToBottomRef.current) {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      messagesScrollRef.current?.scrollToEnd({ animated: false });
+      shouldScrollToBottomRef.current = false;
+    });
+  }
 
   useEffect(() => {
     let isMounted = true;
@@ -189,6 +201,7 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
 
       setIsLoadingMessages(true);
       setMessageError(null);
+      shouldScrollToBottomRef.current = false;
 
       const { data, error } = await supabase
         .from('messages')
@@ -203,7 +216,9 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
       if (error) {
         setMessageError(error.message);
       } else {
-        setMessages((data ?? []) as Message[]);
+        const loadedMessages = (data ?? []) as Message[];
+        setMessages(loadedMessages);
+        shouldScrollToBottomRef.current = loadedMessages.length > 0;
       }
 
       setIsLoadingMessages(false);
@@ -249,6 +264,7 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
     }
 
     setMessages((currentMessages) => [...currentMessages, data as Message]);
+    shouldScrollToBottomRef.current = true;
     setMessageBody('');
   }
 
@@ -286,14 +302,14 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
-      <FlatList
+      <ScrollView
         contentContainerStyle={styles.messagesListContent}
-        data={visibleMessages}
-        inverted
-        keyExtractor={(message) => message.id}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={
+        onContentSizeChange={scrollToBottomAfterRender}
+        ref={messagesScrollRef}
+        style={styles.shellBody}>
+        {messages.length === 0 ? (
           isLoadingMessages ? (
             <View style={styles.centeredPanel}>
               <ActivityIndicator color={palette.accent} />
@@ -305,20 +321,21 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
               <Text style={styles.emptyStateText}>Start the conversation.</Text>
             </View>
           )
-        }
-        renderItem={({ item: message }) => {
+        ) : null}
+        {messages.map((message) => {
           const isMine = message.sender_id === currentUserId;
 
           return (
-            <View style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
+            <View
+              key={message.id}
+              style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
               <Text style={[styles.messageText, isMine && styles.myMessageText]}>
                 {message.body}
               </Text>
             </View>
           );
-        }}
-        style={styles.shellBody}
-      />
+        })}
+      </ScrollView>
 
       {messageError ? <Text style={styles.composerErrorText}>{messageError}</Text> : null}
       {renderComposer()}
