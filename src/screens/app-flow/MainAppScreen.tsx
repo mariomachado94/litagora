@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { Screen } from '@/src/components/Screen';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
@@ -29,10 +30,12 @@ type AppStackParamList = {
   Requests: undefined;
   RequestDetail: { request: ConnectionRequest };
   ProfileDetail: {
-    activeBook: Book;
+    activeBook: Book | null;
     activeBookNote: string | null;
-    activeBookStatus: ActiveBookProfile['active_book_status'];
+    activeBookStatus: ActiveBookProfile['active_book_status'] | null;
+    contextLabel?: string;
     profile: Profile;
+    showRequestAction?: boolean;
   };
   ProfileEdit: undefined;
   ActiveBookChange: undefined;
@@ -42,6 +45,23 @@ type AppStackParamList = {
 
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 const Stack = createNativeStackNavigator<AppStackParamList>();
+
+function ChatHeaderTitle({
+  onPress,
+  profile,
+}: {
+  onPress: () => void;
+  profile: Profile | null;
+}) {
+  return (
+    <Pressable disabled={!profile} onPress={onPress} style={styles.chatHeaderTitleButton}>
+      <ProfileAvatar profile={profile} size="tiny" />
+      <Text numberOfLines={1} style={styles.chatHeaderTitleText}>
+        {profile?.display_name ?? 'Chat'}
+      </Text>
+    </Pressable>
+  );
+}
 
 type MainAppScreenProps = {
   activeBookProfile: ActiveBookProfile & { books: Book };
@@ -253,8 +273,10 @@ export function MainAppScreen({
               activeBook={route.params.activeBook}
               activeBookNote={route.params.activeBookNote}
               activeBookStatus={route.params.activeBookStatus}
+              contextLabel={route.params.contextLabel}
               currentUserId={userId}
               profile={route.params.profile}
+              showRequestAction={route.params.showRequestAction}
             />
           )}
         </Stack.Screen>
@@ -289,11 +311,28 @@ export function MainAppScreen({
         </Stack.Screen>
         <Stack.Screen
           name="ChatThread"
-          options={({ route }) => {
+          options={({ navigation, route }) => {
             const match = route.params.match;
             const otherProfile = match.user_a_id === userId ? match.userB : match.userA;
+            const openProfile = () => {
+              if (!otherProfile) {
+                return;
+              }
+
+              navigation.navigate('ProfileDetail', {
+                activeBook: match.books,
+                activeBookNote: null,
+                activeBookStatus: null,
+                contextLabel: 'Matched on',
+                profile: otherProfile,
+                showRequestAction: false,
+              });
+            };
 
             return {
+              headerTitle: () => <ChatHeaderTitle onPress={openProfile} profile={otherProfile} />,
+              headerTitleAlign: 'center',
+              headerStyle: styles.chatStackHeader,
               title: otherProfile?.display_name ?? 'Chat',
             };
           }}>

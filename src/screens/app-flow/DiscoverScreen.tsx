@@ -189,19 +189,23 @@ export function DiscoverScreen({
 }
 
 type ProfileDetailScreenProps = {
-  activeBook: Book;
+  activeBook: Book | null;
   activeBookNote: string | null;
-  activeBookStatus: ActiveBookStatus;
+  activeBookStatus: ActiveBookStatus | null;
+  contextLabel?: string;
   currentUserId: string;
   profile: Profile;
+  showRequestAction?: boolean;
 };
 
 export function ProfileDetailScreen({
   activeBook,
   activeBookNote,
   activeBookStatus,
+  contextLabel = 'Shared active book',
   currentUserId,
   profile,
+  showRequestAction = true,
 }: ProfileDetailScreenProps) {
   const [isSendingRequest, setIsSendingRequest] = useState(false);
   const [requestStatus, setRequestStatus] = useState<string | null>(null);
@@ -247,7 +251,7 @@ export function ProfileDetailScreen({
     const { error } = await supabase.from('connection_requests').insert({
       from_user_id: currentUserId,
       to_user_id: profile.id,
-      anchor_book_id: activeBook.id,
+      anchor_book_id: activeBook?.id ?? null,
       intro_message: null,
     });
 
@@ -276,29 +280,33 @@ export function ProfileDetailScreen({
         )}
       </View>
 
-      <View style={styles.activeBookCard}>
-        <Text style={styles.cardLabel}>Shared active book</Text>
-        <Text style={styles.cardTitle}>{activeBook.title}</Text>
-        <Text style={styles.cardMeta}>{activeBook.author}</Text>
-        <ActiveBookStatusPill status={activeBookStatus} />
-        {activeBookNote ? <Text style={styles.readerBio}>{activeBookNote}</Text> : null}
-      </View>
+      {activeBook ? (
+        <View style={styles.activeBookCard}>
+          <Text style={styles.cardLabel}>{contextLabel}</Text>
+          <Text style={styles.cardTitle}>{activeBook.title}</Text>
+          <Text style={styles.cardMeta}>{activeBook.author}</Text>
+          {activeBookStatus ? <ActiveBookStatusPill status={activeBookStatus} /> : null}
+          {activeBookNote ? <Text style={styles.readerBio}>{activeBookNote}</Text> : null}
+        </View>
+      ) : null}
 
       <TopBooksCard topBooks={topBooks} />
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
-      {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
-      {requestStatus ? <Text style={styles.successText}>{requestStatus}</Text> : null}
+      {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
+      {showRequestAction && requestStatus ? <Text style={styles.successText}>{requestStatus}</Text> : null}
 
-      <Pressable
-        disabled={isSendingRequest || requestStatus !== null}
-        onPress={sendConnectionRequest}
-        style={[styles.button, (isSendingRequest || requestStatus !== null) && styles.disabled]}>
-        <View style={styles.buttonContent}>
-          {isSendingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-          <Text style={styles.buttonText}>{requestStatus ? 'Request sent' : 'Send request'}</Text>
-        </View>
-      </Pressable>
+      {showRequestAction ? (
+        <Pressable
+          disabled={isSendingRequest || requestStatus !== null}
+          onPress={sendConnectionRequest}
+          style={[styles.button, (isSendingRequest || requestStatus !== null) && styles.disabled]}>
+          <View style={styles.buttonContent}>
+            {isSendingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
+            <Text style={styles.buttonText}>{requestStatus ? 'Request sent' : 'Send request'}</Text>
+          </View>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

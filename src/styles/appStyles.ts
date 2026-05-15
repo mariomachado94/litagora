@@ -58,6 +58,12 @@ export const styles = StyleSheet.create({
     elevation: 0,
     shadowOpacity: 0,
   },
+  chatStackHeader: {
+    backgroundColor: palette.chrome,
+    elevation: 0,
+    height: 76,
+    shadowOpacity: 0,
+  },
   stackHeaderBackground: {
     backgroundColor: palette.chrome,
     borderBottomColor: palette.line,
@@ -69,6 +75,22 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '900',
     letterSpacing: 0,
+  },
+  chatHeaderTitleButton: {
+    alignItems: 'center',
+    gap: 3,
+    minWidth: 140,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  chatHeaderTitleText: {
+    color: palette.ink,
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: 0,
+    lineHeight: 18,
+    maxWidth: 210,
+    textAlign: 'center',
   },
   stackHeaderActions: {
     alignItems: 'center',
@@ -539,6 +561,25 @@ export const styles = StyleSheet.create({
   },
   avatarImage: {
     overflow: 'hidden',
+  },
+  tinyAvatarPlaceholder: {
+    alignItems: 'center',
+    backgroundColor: '#f3e4eb',
+    borderRadius: 18,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  tinyAvatarText: {
+    color: palette.accentDark,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  tinyAvatarImage: {
+    borderRadius: 18,
+    height: 36,
+    overflow: 'hidden',
+    width: 36,
   },
   readerCardBody: {
     flex: 1,
