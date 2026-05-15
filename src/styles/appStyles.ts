@@ -362,13 +362,16 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
-  bookCoverPlaceholder: {
+  bookCoverFrame: {
     backgroundColor: '#e5e2dc',
     borderColor: palette.line,
     borderRadius: 4,
     borderWidth: 1,
     height: 72,
     width: 48,
+  },
+  bookCoverImage: {
+    overflow: 'hidden',
   },
   activeBookStatusPill: {
     alignItems: 'center',
@@ -446,7 +449,10 @@ export const styles = StyleSheet.create({
     gap: 8,
     justifyContent: 'space-between',
   },
-  topBookCoverPlaceholder: {
+  topBookShelfCompact: {
+    justifyContent: 'center',
+  },
+  topBookShelfCoverFrame: {
     alignItems: 'center',
     backgroundColor: '#e5e2dc',
     borderColor: palette.line,
@@ -458,14 +464,20 @@ export const styles = StyleSheet.create({
     maxWidth: 58,
     minWidth: 42,
   },
-  topBookCoverSelected: {
-    backgroundColor: '#f3e4eb',
-    borderColor: palette.accent,
-  },
   topBookCoverNumber: {
     color: palette.accentDark,
     fontSize: 18,
     fontWeight: '900',
+  },
+  topBookListCoverFrame: {
+    alignItems: 'center',
+    backgroundColor: '#e5e2dc',
+    borderColor: palette.line,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 64,
+    justifyContent: 'center',
+    width: 42,
   },
   selectedTopBooksList: {
     backgroundColor: palette.panel,

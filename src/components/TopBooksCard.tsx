@@ -1,15 +1,24 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { BookCover } from '@/src/components/BookCover';
 import { styles } from '@/src/styles/appStyles';
 import { TopBook } from '@/src/types/domain';
 
 type TopBooksCardProps = {
+  showEmptySlotsWhenEmpty?: boolean;
   topBooks: TopBook[];
   onPress?: () => void;
 };
 
-export function TopBooksCard({ topBooks, onPress }: TopBooksCardProps) {
-  const slots = Array.from({ length: 5 }, (_, index) => topBooks[index] ?? null);
+export function TopBooksCard({
+  showEmptySlotsWhenEmpty = false,
+  topBooks,
+  onPress,
+}: TopBooksCardProps) {
+  const shouldShowEmptySlots = topBooks.length === 0 && showEmptySlotsWhenEmpty;
+  const slots = shouldShowEmptySlots
+    ? Array.from({ length: 5 }, () => null)
+    : topBooks;
 
   return (
     <View style={styles.topBooksCard}>
@@ -26,16 +35,15 @@ export function TopBooksCard({ topBooks, onPress }: TopBooksCardProps) {
         ) : null}
       </View>
 
-      <View style={styles.topBookShelf}>
+      <View style={[styles.topBookShelf, !shouldShowEmptySlots && styles.topBookShelfCompact]}>
         {slots.map((topBook, index) => (
-          <View
+          <BookCover
+            coverUrl={topBook?.books?.cover_url}
+            fallback={topBook ? index + 1 : null}
             key={topBook?.book_id ?? `empty-${index}`}
-            style={[
-              styles.topBookCoverPlaceholder,
-              topBook ? styles.topBookCoverSelected : null,
-            ]}>
-            {topBook ? <Text style={styles.topBookCoverNumber}>{index + 1}</Text> : null}
-          </View>
+            title={topBook?.books?.title}
+            variant="topShelf"
+          />
         ))}
       </View>
 

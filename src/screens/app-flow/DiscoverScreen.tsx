@@ -291,7 +291,7 @@ export function ProfileDetailScreen({
         </View>
       ) : null}
 
-      <TopBooksCard topBooks={topBooks} />
+      {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}

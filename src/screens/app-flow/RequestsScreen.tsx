@@ -316,7 +316,7 @@ export function RequestDetailScreen({
         <Text style={styles.cardMeta}>{request.books?.author ?? 'Unknown author'}</Text>
       </View>
 
-      <TopBooksCard topBooks={topBooks} />
+      {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}

@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
+import { BookCover } from '@/src/components/BookCover';
 import { styles } from '@/src/styles/appStyles';
 import { ActiveBookStatus, Book } from '@/src/types/domain';
 
@@ -27,7 +28,7 @@ export function ActiveBookCard({
       </View>
 
       <View style={styles.activeBookFilterCard}>
-        <View style={styles.bookCoverPlaceholder} />
+        <BookCover coverUrl={activeBook.cover_url} title={activeBook.title} variant="active" />
         <View style={styles.activeBookFilterText}>
           <Text style={styles.cardTitle}>{activeBook.title}</Text>
           <Text style={styles.cardMeta}>{activeBook.author ?? 'Unknown author'}</Text>

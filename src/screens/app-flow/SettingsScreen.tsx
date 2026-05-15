@@ -92,7 +92,7 @@ export function SettingsScreen({
         activeBookStatus={activeBookProfile.active_book_status}
         onChangeActiveBook={onChangeActiveBook}
       />
-      <TopBooksCard topBooks={topBooks} onPress={onEditTopBooks} />
+      <TopBooksCard showEmptySlotsWhenEmpty topBooks={topBooks} onPress={onEditTopBooks} />
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       <View style={styles.actions}>

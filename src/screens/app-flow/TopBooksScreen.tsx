@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { BookCover } from '@/src/components/BookCover';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { seedBooks } from '@/src/data/seedBooks';
 import { addTopBook, loadTopBooks, removeTopBook } from '@/src/lib/topBooks';
@@ -124,7 +125,7 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
           <Text style={styles.mutedText}>Loading top books</Text>
         </View>
       ) : (
-        <TopBooksCard topBooks={topBooks} />
+        <TopBooksCard showEmptySlotsWhenEmpty topBooks={topBooks} />
       )}
 
       <View style={styles.form}>
@@ -183,9 +184,12 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
         <View style={styles.selectedTopBooksList}>
           {topBooks.map((topBook) => (
             <View key={topBook.book_id} style={styles.selectedTopBookRow}>
-              <View style={styles.topBookCoverPlaceholder}>
-                <Text style={styles.topBookCoverNumber}>{topBook.position}</Text>
-              </View>
+              <BookCover
+                coverUrl={topBook.books?.cover_url}
+                fallback={topBook.position}
+                title={topBook.books?.title}
+                variant="topList"
+              />
               <View style={styles.bookOptionText}>
                 <Text style={styles.bookTitle}>{topBook.books?.title}</Text>
                 <Text style={styles.bookAuthor}>{topBook.books?.author ?? 'Unknown author'}</Text>
