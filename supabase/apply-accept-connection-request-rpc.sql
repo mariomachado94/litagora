@@ -27,8 +27,8 @@ begin
 
   insert into public.matches (user_a_id, user_b_id, origin_book_id)
     values (
-      accepted_request.from_user_id,
-      accepted_request.to_user_id,
+      least(accepted_request.from_user_id, accepted_request.to_user_id),
+      greatest(accepted_request.from_user_id, accepted_request.to_user_id),
       accepted_request.anchor_book_id
     )
     on conflict (user_a_id, user_b_id) do update

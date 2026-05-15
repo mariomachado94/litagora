@@ -68,6 +68,7 @@ create table public.matches (
   origin_book_id uuid references public.books(id) on delete set null,
   created_at timestamptz not null default now(),
   check (user_a_id <> user_b_id),
+  check (user_a_id < user_b_id),
   unique (user_a_id, user_b_id)
 );
 
@@ -116,8 +117,8 @@ begin
 
   insert into public.matches (user_a_id, user_b_id, origin_book_id)
     values (
-      accepted_request.from_user_id,
-      accepted_request.to_user_id,
+      least(accepted_request.from_user_id, accepted_request.to_user_id),
+      greatest(accepted_request.from_user_id, accepted_request.to_user_id),
       accepted_request.anchor_book_id
     )
     on conflict (user_a_id, user_b_id) do update
@@ -213,11 +214,6 @@ create policy "matched users can read matches"
   to authenticated
   using (auth.uid() = user_a_id or auth.uid() = user_b_id);
 
-create policy "matched users can create matches"
-  on public.matches for insert
-  to authenticated
-  with check (auth.uid() = user_a_id or auth.uid() = user_b_id);
-
 create policy "matched users can read messages"
   on public.messages for select
   to authenticated
@@ -250,7 +246,7 @@ grant select, insert, update on public.books to authenticated;
 grant select, insert, update, delete on public.user_book_profiles to authenticated;
 grant select, insert, update, delete on public.top_books to authenticated;
 grant select, insert, update on public.connection_requests to authenticated;
-grant select, insert on public.matches to authenticated;
+grant select on public.matches to authenticated;
 grant select, insert on public.messages to authenticated;
 
 revoke all on function public.accept_connection_request(uuid) from public;

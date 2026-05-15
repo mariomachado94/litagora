@@ -37,18 +37,17 @@ Implemented:
 - Connection request creation.
 - Incoming Requests view.
 - Request profile detail.
-- Accept request flow that creates a match.
+- Accept request flow through a Postgres RPC that creates a match atomically.
 - Chats list from matches.
 - Plain-text chat thread with persisted messages.
+- Profile editing with profile photo upload through Supabase Storage.
+- Top books selection and display.
+- Optional request intro messages.
 
 Still placeholder or rough:
 
 - Open Library search is client-side for now; move it behind a Supabase Edge Function later if request identification, caching, or rate protection becomes necessary.
 - UI is intentionally functional, not polished.
-- Profile photos are not implemented.
-- Top books are not implemented, only placeholder sections.
-- Request intro messages are not implemented.
-- Accepting a request is client-side multi-step logic, not an atomic database RPC yet.
 
 ## Architecture
 
@@ -102,7 +101,7 @@ Key tables:
 - `profiles`: app-level user profile tied to `auth.users`.
 - `books`: lazy local cache of externally sourced books.
 - `user_book_profiles`: one active book per user.
-- `top_books`: planned taste/identity books, max 5 by position.
+- `top_books`: taste/identity books, max 5 by position.
 - `connection_requests`: pending/accepted/declined requests anchored to a book.
 - `matches`: durable 1:1 relationship after request acceptance.
 - `messages`: plain-text chat messages under a match.
@@ -121,6 +120,7 @@ SQL patch files for existing hosted Supabase projects:
 - `supabase/apply-book-update-policy.sql`
 - `supabase/apply-match-insert-policy.sql`
 - `supabase/apply-accept-connection-request-rpc.sql`
+- `supabase/apply-match-uniqueness-and-rpc-only.sql`
 
 These were added because the Supabase project was created with automatic table exposure disabled. Fresh schema setup should use `supabase/schema.sql`.
 
@@ -129,15 +129,9 @@ These were added because the Supabase project was created with automatic table e
 High priority:
 
 - Move Open Library search behind a Supabase Edge Function if client-side API traffic becomes too noisy.
-- Move accept-request behavior into a Postgres RPC so request update and match creation are atomic.
-- Tighten match uniqueness so `A/B` and `B/A` cannot both exist.
-- Add profile editing after setup.
 
 Product depth:
 
-- Add profile photo support through Supabase Storage.
-- Add top books and notes.
-- Add optional request intro message.
 - Add chat list previews and ordering by latest message.
 - Add basic decline/block/report later before any public beta.
 

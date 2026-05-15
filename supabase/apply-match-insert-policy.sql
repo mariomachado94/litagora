@@ -1,6 +1,6 @@
-create policy "matched users can create matches"
-  on public.matches for insert
-  to authenticated
-  with check (auth.uid() = user_a_id or auth.uid() = user_b_id);
+-- Historical patch superseded by apply-match-uniqueness-and-rpc-only.sql.
+-- Match creation now goes through public.accept_connection_request(uuid).
 
-grant select, insert on public.matches to authenticated;
+drop policy if exists "matched users can create matches" on public.matches;
+revoke insert on public.matches from authenticated;
+grant select on public.matches to authenticated;

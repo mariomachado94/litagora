@@ -45,6 +45,6 @@ The current app flow code lives in `src/screens/AppFlow.tsx`.
 
 ## Likely Next Work
 
-- Move accept-request logic into a Postgres RPC
-- Tighten match uniqueness
-- Add profile editing, photos, top books, and request intro messages
+- Move Open Library search behind a Supabase Edge Function if client-side API traffic becomes too noisy.
+- Add chat list previews and ordering by latest message.
+- Add basic decline/block/report later before any public beta.
