@@ -662,6 +662,26 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
+  requestCardActions: {
+    alignItems: 'stretch',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  requestCardActionSlot: {
+    flex: 1,
+  },
+  requestCardActionButton: {
+    minWidth: 0,
+    width: '100%',
+  },
+  requestRejectButton: {
+    borderColor: palette.accent,
+  },
+  requestRejectButtonText: {
+    color: palette.accentDark,
+    fontSize: 16,
+    fontWeight: '700',
+  },
   profileHero: {
     alignItems: 'center',
     backgroundColor: palette.panel,
@@ -790,6 +810,50 @@ export const styles = StyleSheet.create({
   },
   composerButtonDisabled: {
     opacity: 0.6,
+  },
+  modalOverlay: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(27, 31, 35, 0.36)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  requestIntroModal: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 14,
+    maxWidth: 440,
+    padding: 18,
+    width: '100%',
+  },
+  modalTitle: {
+    color: palette.ink,
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 0,
+    lineHeight: 28,
+  },
+  modalBody: {
+    color: palette.mutedInk,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  requestIntroInput: {
+    minHeight: 112,
+    paddingTop: 12,
+  },
+  requestIntroModalActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  requestIntroModalActionSlot: {
+    flex: 1,
+  },
+  requestIntroModalAction: {
+    minWidth: 0,
+    width: '100%',
   },
   button: {
     alignItems: 'center',

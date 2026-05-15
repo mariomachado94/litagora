@@ -1,6 +1,16 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
@@ -211,8 +221,9 @@ export function ProfileDetailScreen({
   showRequestAction = true,
 }: ProfileDetailScreenProps) {
   const [isSendingRequest, setIsSendingRequest] = useState(false);
-  const [requestStatus, setRequestStatus] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestIntroMessage, setRequestIntroMessage] = useState('');
+  const [isRequestModalVisible, setIsRequestModalVisible] = useState(false);
   const [topBooks, setTopBooks] = useState<TopBook[]>([]);
   const [topBooksError, setTopBooksError] = useState<string | null>(null);
   const [profileActionState, setProfileActionState] = useState<ProfileActionState>(
@@ -309,20 +320,36 @@ export function ProfileDetailScreen({
     };
   }, [currentUserId, profile.id, showRequestAction]);
 
+  function openRequestModal() {
+    setRequestError(null);
+    setIsRequestModalVisible(true);
+  }
+
+  function closeRequestModal() {
+    if (isSendingRequest) {
+      return;
+    }
+
+    setIsRequestModalVisible(false);
+    setRequestIntroMessage('');
+    setRequestError(null);
+  }
+
   async function sendConnectionRequest() {
     if (!supabase) {
       return;
     }
 
+    const normalizedIntroMessage = requestIntroMessage.trim();
+
     setIsSendingRequest(true);
-    setRequestStatus(null);
     setRequestError(null);
 
     const { error } = await supabase.from('connection_requests').insert({
       from_user_id: currentUserId,
       to_user_id: profile.id,
       anchor_book_id: activeBook?.id ?? null,
-      intro_message: null,
+      intro_message: normalizedIntroMessage || null,
     });
 
     setIsSendingRequest(false);
@@ -332,8 +359,9 @@ export function ProfileDetailScreen({
       return;
     }
 
-    setRequestStatus('Request sent.');
     setProfileActionState('pending');
+    setRequestIntroMessage('');
+    setIsRequestModalVisible(false);
   }
 
   return (
@@ -365,8 +393,6 @@ export function ProfileDetailScreen({
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
-      {showRequestAction && requestStatus ? <Text style={styles.successText}>{requestStatus}</Text> : null}
-
       {showRequestAction && profileActionState === 'checking' ? (
         <View style={[styles.connectionStatusLabel, styles.disabled]}>
           <ActivityIndicator color={palette.accent} size="small" />
@@ -388,15 +414,70 @@ export function ProfileDetailScreen({
 
       {showRequestAction && profileActionState === 'can-send' ? (
         <Pressable
-          disabled={isSendingRequest || requestStatus !== null}
-          onPress={sendConnectionRequest}
-          style={[styles.button, (isSendingRequest || requestStatus !== null) && styles.disabled]}>
+          disabled={isSendingRequest}
+          onPress={openRequestModal}
+          style={[styles.button, isSendingRequest && styles.disabled]}>
           <View style={styles.buttonContent}>
             {isSendingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-            <Text style={styles.buttonText}>{requestStatus ? 'Request sent' : 'Send request'}</Text>
+            <Text style={styles.buttonText}>Send request</Text>
           </View>
         </Pressable>
       ) : null}
+
+      <Modal
+        animationType="fade"
+        onRequestClose={closeRequestModal}
+        transparent
+        visible={isRequestModalVisible}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}>
+          <View style={styles.requestIntroModal}>
+            <Text style={styles.modalTitle}>Send request</Text>
+            <Text style={styles.modalBody}>
+              Add an optional first message to {profile.display_name}.
+            </Text>
+            <TextInput
+              multiline
+              onChangeText={(value) => {
+                setRequestIntroMessage(value);
+                setRequestError(null);
+              }}
+              placeholder="Hey, how are you liking the book so far?"
+              placeholderTextColor={palette.mutedInk}
+              style={[styles.input, styles.requestIntroInput]}
+              textAlignVertical="top"
+              value={requestIntroMessage}
+            />
+            {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
+            <View style={styles.requestIntroModalActions}>
+              <View style={styles.requestIntroModalActionSlot}>
+                <Pressable
+                  disabled={isSendingRequest}
+                  onPress={closeRequestModal}
+                  style={[styles.secondaryButton, styles.requestIntroModalAction]}>
+                  <Text style={styles.secondaryButtonText}>Cancel</Text>
+                </Pressable>
+              </View>
+              <View style={styles.requestIntroModalActionSlot}>
+                <Pressable
+                  disabled={isSendingRequest}
+                  onPress={sendConnectionRequest}
+                  style={[
+                    styles.button,
+                    styles.requestIntroModalAction,
+                    isSendingRequest && styles.disabled,
+                  ]}>
+                  <View style={styles.buttonContent}>
+                    {isSendingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
+                    <Text style={styles.buttonText}>Send</Text>
+                  </View>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }

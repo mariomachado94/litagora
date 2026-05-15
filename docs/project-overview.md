@@ -112,6 +112,7 @@ SQL patch files for existing hosted Supabase projects:
 - `supabase/apply-grants.sql`
 - `supabase/apply-book-update-policy.sql`
 - `supabase/apply-match-insert-policy.sql`
+- `supabase/apply-accept-connection-request-rpc.sql`
 
 These were added because the Supabase project was created with automatic table exposure disabled. Fresh schema setup should use `supabase/schema.sql`.
 

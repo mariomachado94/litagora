@@ -259,6 +259,10 @@ export function MainAppScreen({
                 setPendingRequestCount((currentCount) => Math.max(0, currentCount - 1));
                 navigation.goBack();
               }}
+              onRejected={() => {
+                setPendingRequestCount((currentCount) => Math.max(0, currentCount - 1));
+                navigation.goBack();
+              }}
               request={route.params.request}
             />
           )}

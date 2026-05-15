@@ -16,7 +16,19 @@ type RequestsScreenProps = {
   onPendingCountChange?: (count: number) => void;
 };
 
-async function acceptConnectionRequest({
+async function acceptConnectionRequest(request: ConnectionRequest) {
+  if (!supabase) {
+    return { errorMessage: null };
+  }
+
+  const { error } = await supabase.rpc('accept_connection_request', {
+    p_request_id: request.id,
+  });
+
+  return { errorMessage: error?.message ?? null };
+}
+
+async function rejectConnectionRequest({
   currentUserId,
   request,
 }: {
@@ -27,25 +39,23 @@ async function acceptConnectionRequest({
     return { errorMessage: null };
   }
 
-  const { error: requestUpdateError } = await supabase
+  const { data, error } = await supabase
     .from('connection_requests')
     .update({
-      status: 'accepted',
+      status: 'declined',
       responded_at: new Date().toISOString(),
     })
-    .eq('id', request.id);
+    .eq('id', request.id)
+    .eq('to_user_id', currentUserId)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle();
 
-  if (requestUpdateError) {
-    return { errorMessage: requestUpdateError.message };
+  if (!error && !data) {
+    return { errorMessage: 'Request is no longer pending.' };
   }
 
-  const { error: matchInsertError } = await supabase.from('matches').insert({
-    user_a_id: request.from_user_id,
-    user_b_id: currentUserId,
-    origin_book_id: request.anchor_book_id,
-  });
-
-  return { errorMessage: matchInsertError?.message ?? null };
+  return { errorMessage: error?.message ?? null };
 }
 
 export function RequestsScreen({
@@ -57,7 +67,7 @@ export function RequestsScreen({
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [acceptingRequestId, setAcceptingRequestId] = useState<string | null>(null);
-  const [acceptStatus, setAcceptStatus] = useState<string | null>(null);
+  const [rejectingRequestId, setRejectingRequestId] = useState<string | null>(null);
   const isFocused = useIsFocused();
 
   useEffect(() => {
@@ -142,10 +152,9 @@ export function RequestsScreen({
     }
 
     setAcceptingRequestId(request.id);
-    setAcceptStatus(null);
     setRequestError(null);
 
-    const { errorMessage } = await acceptConnectionRequest({ currentUserId, request });
+    const { errorMessage } = await acceptConnectionRequest(request);
 
     setAcceptingRequestId(null);
 
@@ -159,7 +168,30 @@ export function RequestsScreen({
       onPendingCountChange?.(nextRequests.length);
       return nextRequests;
     });
-    setAcceptStatus('Matched. Chat comes next.');
+  }
+
+  async function rejectRequest(request: ConnectionRequest) {
+    if (!supabase) {
+      return;
+    }
+
+    setRejectingRequestId(request.id);
+    setRequestError(null);
+
+    const { errorMessage } = await rejectConnectionRequest({ currentUserId, request });
+
+    setRejectingRequestId(null);
+
+    if (errorMessage) {
+      setRequestError(errorMessage);
+      return;
+    }
+
+    setRequests((currentRequests) => {
+      const nextRequests = currentRequests.filter((currentRequest) => currentRequest.id !== request.id);
+      onPendingCountChange?.(nextRequests.length);
+      return nextRequests;
+    });
   }
 
   return (
@@ -172,7 +204,6 @@ export function RequestsScreen({
       ) : null}
 
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
-      {acceptStatus ? <Text style={styles.successText}>{acceptStatus}</Text> : null}
 
       {!isLoadingRequests && !requestError && requests.length === 0 ? (
         <View style={styles.emptyPanel}>
@@ -185,37 +216,76 @@ export function RequestsScreen({
 
       {!isLoadingRequests && requests.length > 0 ? (
         <View style={styles.readerList}>
-          {requests.map((request) => (
-            <View key={request.id} style={styles.requestCard}>
-              <Pressable
-                disabled={!request.profiles}
-                onPress={() => onOpenRequest(request)}
-                style={styles.requestProfileRow}>
-                <ProfileAvatar profile={request.profiles} />
-                <View style={styles.readerCardBody}>
-                  <Text style={styles.readerName}>
-                    {request.profiles?.display_name ?? 'Unknown reader'}
-                    {request.profiles?.age ? `, ${request.profiles.age}` : ''}
-                  </Text>
-                  <Text style={styles.readerBio}>
-                    Wants to connect about {request.books?.title ?? 'your active book'}
-                  </Text>
-                </View>
-              </Pressable>
+          {requests.map((request) => {
+            const profile = request.profiles;
 
-              <Pressable
-                disabled={acceptingRequestId !== null}
-                onPress={() => acceptRequest(request)}
-                style={[styles.button, acceptingRequestId !== null && styles.disabled]}>
-                <View style={styles.buttonContent}>
-                  {acceptingRequestId === request.id ? (
-                    <ActivityIndicator color="#ffffff" size="small" />
-                  ) : null}
-                  <Text style={styles.buttonText}>Accept</Text>
+            return (
+              <View key={request.id} style={styles.requestCard}>
+                <Pressable
+                  disabled={!profile}
+                  onPress={() => onOpenRequest(request)}
+                  style={styles.requestProfileRow}>
+                  <ProfileAvatar profile={profile} />
+                  <View style={styles.readerCardBody}>
+                    <Text style={styles.readerName}>
+                      {profile?.display_name ?? 'Unknown reader'}
+                      {profile?.age ? `, ${profile.age}` : ''}
+                    </Text>
+                    <Text style={styles.readerBio}>
+                      Wants to connect about {request.books?.title ?? 'your active book'}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                {request.intro_message ? (
+                  <View style={styles.readerActiveBookNoteBox}>
+                    <Text style={styles.readerActiveBookNoteText}>{request.intro_message}</Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.requestCardActions}>
+                  <View style={styles.requestCardActionSlot}>
+                    <Pressable
+                      disabled={acceptingRequestId !== null || rejectingRequestId !== null}
+                      onPress={() => rejectRequest(request)}
+                      style={[
+                        styles.secondaryButton,
+                        styles.requestRejectButton,
+                        styles.requestCardActionButton,
+                        (acceptingRequestId !== null || rejectingRequestId !== null) && styles.disabled,
+                      ]}>
+                      <View style={styles.buttonContent}>
+                        {rejectingRequestId === request.id ? (
+                          <ActivityIndicator
+                            color={styles.requestRejectButtonText.color}
+                            size="small"
+                          />
+                        ) : null}
+                        <Text style={styles.requestRejectButtonText}>Reject</Text>
+                      </View>
+                    </Pressable>
+                  </View>
+                  <View style={styles.requestCardActionSlot}>
+                    <Pressable
+                      disabled={acceptingRequestId !== null || rejectingRequestId !== null}
+                      onPress={() => acceptRequest(request)}
+                      style={[
+                        styles.button,
+                        styles.requestCardActionButton,
+                        (acceptingRequestId !== null || rejectingRequestId !== null) && styles.disabled,
+                      ]}>
+                      <View style={styles.buttonContent}>
+                        {acceptingRequestId === request.id ? (
+                          <ActivityIndicator color="#ffffff" size="small" />
+                        ) : null}
+                        <Text style={styles.buttonText}>Accept</Text>
+                      </View>
+                    </Pressable>
+                  </View>
                 </View>
-              </Pressable>
-            </View>
-          ))}
+              </View>
+            );
+          })}
         </View>
       ) : null}
     </View>
@@ -225,15 +295,18 @@ export function RequestsScreen({
 type RequestDetailScreenProps = {
   currentUserId: string;
   onAccepted: () => void;
+  onRejected: () => void;
   request: ConnectionRequest;
 };
 
 export function RequestDetailScreen({
   currentUserId,
   onAccepted,
+  onRejected,
   request,
 }: RequestDetailScreenProps) {
   const [isAcceptingRequest, setIsAcceptingRequest] = useState(false);
+  const [isRejectingRequest, setIsRejectingRequest] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [topBooks, setTopBooks] = useState<TopBook[]>([]);
   const [topBooksError, setTopBooksError] = useState<string | null>(null);
@@ -283,7 +356,7 @@ export function RequestDetailScreen({
     setIsAcceptingRequest(true);
     setRequestError(null);
 
-    const { errorMessage } = await acceptConnectionRequest({ currentUserId, request });
+    const { errorMessage } = await acceptConnectionRequest(request);
 
     setIsAcceptingRequest(false);
 
@@ -293,6 +366,26 @@ export function RequestDetailScreen({
     }
 
     onAccepted();
+  }
+
+  async function rejectRequest() {
+    if (!supabase) {
+      return;
+    }
+
+    setIsRejectingRequest(true);
+    setRequestError(null);
+
+    const { errorMessage } = await rejectConnectionRequest({ currentUserId, request });
+
+    setIsRejectingRequest(false);
+
+    if (errorMessage) {
+      setRequestError(errorMessage);
+      return;
+    }
+
+    onRejected();
   }
 
   return (
@@ -316,20 +409,43 @@ export function RequestDetailScreen({
         <Text style={styles.cardMeta}>{request.books?.author ?? 'Unknown author'}</Text>
       </View>
 
+      {request.intro_message ? (
+        <View style={styles.readerActiveBookNoteBox}>
+          <Text style={styles.readerActiveBookNoteText}>{request.intro_message}</Text>
+        </View>
+      ) : null}
+
       {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
       {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
 
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
 
-      <Pressable
-        disabled={isAcceptingRequest}
-        onPress={acceptRequest}
-        style={[styles.button, isAcceptingRequest && styles.disabled]}>
-        <View style={styles.buttonContent}>
-          {isAcceptingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-          <Text style={styles.buttonText}>Accept request</Text>
-        </View>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable
+          disabled={isAcceptingRequest || isRejectingRequest}
+          onPress={acceptRequest}
+          style={[styles.button, (isAcceptingRequest || isRejectingRequest) && styles.disabled]}>
+          <View style={styles.buttonContent}>
+            {isAcceptingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
+            <Text style={styles.buttonText}>Accept</Text>
+          </View>
+        </Pressable>
+        <Pressable
+          disabled={isAcceptingRequest || isRejectingRequest}
+          onPress={rejectRequest}
+          style={[
+            styles.secondaryButton,
+            styles.requestRejectButton,
+            (isAcceptingRequest || isRejectingRequest) && styles.disabled,
+          ]}>
+          <View style={styles.buttonContent}>
+            {isRejectingRequest ? (
+              <ActivityIndicator color={styles.requestRejectButtonText.color} size="small" />
+            ) : null}
+            <Text style={styles.requestRejectButtonText}>Reject</Text>
+          </View>
+        </Pressable>
+      </View>
     </View>
   );
 }
