@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import * as Location from 'expo-location';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -7,10 +8,12 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Slider from '@react-native-community/slider';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { supabase } from '@/src/lib/supabase';
@@ -19,12 +22,31 @@ import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { Profile } from '@/src/types/domain';
 
+const defaultRadiusKm = 25;
+const minimumRadiusKm = 5;
+const maximumRadiusKm = 100;
+
 type ProfileEditScreenProps = {
   onCancel: () => void;
   onProfileSaved: (profile: Profile) => void;
   profile: Profile;
   userId: string;
 };
+
+function roundCoordinate(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
+function formatLocationLabel(location: Location.LocationGeocodedAddress) {
+  const place = location.city ?? location.district ?? location.subregion ?? null;
+  const region = location.region ?? location.country ?? null;
+
+  if (place && region && place !== region) {
+    return `${place}, ${region}`;
+  }
+
+  return place ?? region;
+}
 
 export function ProfileEditScreen({
   onCancel,
@@ -36,6 +58,11 @@ export function ProfileEditScreen({
   const [age, setAge] = useState(profile.age ? String(profile.age) : '');
   const [bio, setBio] = useState(profile.bio ?? '');
   const [photoUrl, setPhotoUrl] = useState(profile.photo_url);
+  const [locationLabel, setLocationLabel] = useState(profile.location_label ?? null);
+  const [locationEnabled, setLocationEnabled] = useState(profile.location_enabled ?? false);
+  const [latitude, setLatitude] = useState(profile.latitude ?? null);
+  const [longitude, setLongitude] = useState(profile.longitude ?? null);
+  const [radiusKm, setRadiusKm] = useState(profile.radius_km ?? defaultRadiusKm);
   const [localPhoto, setLocalPhoto] = useState<{
     mimeType?: string | null;
     uri: string;
@@ -68,6 +95,64 @@ export function ProfileEditScreen({
     setErrorMessage(null);
   }
 
+  async function refreshLocation() {
+    const permission = await Location.requestForegroundPermissionsAsync();
+
+    if (!permission.granted) {
+      setErrorMessage('Allow location access to find nearby readers.');
+      setLocationEnabled(false);
+      setLatitude(null);
+      setLongitude(null);
+      return null;
+    }
+
+    let position: Location.LocationObject;
+
+    try {
+      position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+    } catch {
+      setErrorMessage('Could not get your current location. Try again in a moment.');
+      setLocationEnabled(false);
+      setLatitude(null);
+      setLongitude(null);
+      return null;
+    }
+    const nextCoordinates = {
+      latitude: roundCoordinate(position.coords.latitude),
+      longitude: roundCoordinate(position.coords.longitude),
+    };
+    let nextLocationLabel: string | null = null;
+
+    try {
+      const locations = await Location.reverseGeocodeAsync(nextCoordinates);
+      nextLocationLabel = locations[0] ? formatLocationLabel(locations[0]) : null;
+    } catch {
+      nextLocationLabel = null;
+    }
+
+    setLatitude(nextCoordinates.latitude);
+    setLongitude(nextCoordinates.longitude);
+    setLocationLabel(nextLocationLabel);
+    setErrorMessage(null);
+    return { ...nextCoordinates, locationLabel: nextLocationLabel };
+  }
+
+  async function changeLocationEnabled(nextLocationEnabled: boolean) {
+    if (!nextLocationEnabled) {
+      setLocationEnabled(false);
+      setLatitude(null);
+      setLongitude(null);
+      setLocationLabel(null);
+      setErrorMessage(null);
+      return;
+    }
+
+    setLocationEnabled(true);
+    await refreshLocation();
+  }
+
   async function saveProfile() {
     if (!supabase) {
       return;
@@ -91,6 +176,22 @@ export function ProfileEditScreen({
     if (normalizedBio.length > 160) {
       setErrorMessage('Bio must be 160 characters or fewer.');
       return;
+    }
+
+    let nextLatitude = latitude;
+    let nextLongitude = longitude;
+    let nextLocationLabel = locationLabel;
+
+    if (locationEnabled && (nextLatitude === null || nextLongitude === null)) {
+      const nextCoordinates = await refreshLocation();
+
+      if (!nextCoordinates) {
+        return;
+      }
+
+      nextLatitude = nextCoordinates.latitude;
+      nextLongitude = nextCoordinates.longitude;
+      nextLocationLabel = nextCoordinates.locationLabel;
     }
 
     setIsSaving(true);
@@ -121,9 +222,16 @@ export function ProfileEditScreen({
         age: parsedAge,
         bio: normalizedBio || null,
         photo_url: nextPhotoUrl,
+        location_enabled: locationEnabled,
+        location_label: locationEnabled ? nextLocationLabel : null,
+        latitude: locationEnabled ? nextLatitude : null,
+        longitude: locationEnabled ? nextLongitude : null,
+        radius_km: radiusKm,
       })
       .eq('id', userId)
-      .select('id, display_name, age, bio, photo_url')
+      .select(
+        'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude, radius_km',
+      )
       .single();
 
     setIsSaving(false);
@@ -193,6 +301,39 @@ export function ProfileEditScreen({
             style={[styles.input, styles.textArea]}
             value={bio}
           />
+        </View>
+
+        <View style={styles.locationSettingsCard}>
+          <View style={styles.locationSettingsHeader}>
+            <View style={styles.locationSettingsHeaderText}>
+              <Text style={styles.cardLabel}>Location settings</Text>
+            </View>
+            <Switch
+              disabled={isSaving}
+              onValueChange={changeLocationEnabled}
+              thumbColor={palette.accentDark}
+              trackColor={{ false: '#c8c0b6', true: '#efc1b0' }}
+              value={locationEnabled}
+            />
+          </View>
+
+          <View style={[styles.radiusControl, !locationEnabled && styles.disabled]}>
+            <View style={styles.radiusHeader}>
+              <Text style={styles.radiusLabel}>Search radius</Text>
+              <Text style={styles.radiusValue}>{radiusKm} km</Text>
+            </View>
+            <Slider
+              disabled={!locationEnabled || isSaving}
+              maximumTrackTintColor={palette.line}
+              maximumValue={maximumRadiusKm}
+              minimumTrackTintColor={palette.accentDark}
+              minimumValue={minimumRadiusKm}
+              onValueChange={(value) => setRadiusKm(Math.round(value))}
+              step={1}
+              thumbTintColor={palette.accentDark}
+              value={radiusKm}
+            />
+          </View>
         </View>
 
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}

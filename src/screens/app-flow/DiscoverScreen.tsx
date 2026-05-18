@@ -2,11 +2,11 @@ import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  SectionList,
   Text,
   TextInput,
   View,
@@ -57,6 +57,19 @@ export function DiscoverScreen({
   const visibleReaders = readers.filter(
     (reader): reader is DiscoverableReader & { profiles: Profile } => reader.profiles !== null,
   );
+  const hasLocationSections = visibleReaders.some(
+    (reader) => reader.result_section !== 'all',
+  );
+  const nearbyReaders = visibleReaders.filter((reader) => reader.result_section === 'nearby');
+  const locationUnknownReaders = visibleReaders.filter(
+    (reader) => reader.result_section === 'location_unknown',
+  );
+  const readerSections = hasLocationSections
+    ? [
+        { data: nearbyReaders, title: 'Nearby readers' },
+        { data: locationUnknownReaders, title: 'Location unknown' },
+      ].filter((section) => section.data.length > 0)
+    : [{ data: visibleReaders, title: 'Readers' }];
 
   // Ignore stale loads from rapid tab switches while preserving visible rows during refetch.
   useEffect(() => {
@@ -79,24 +92,9 @@ export function DiscoverScreen({
       setIsLoadingReaders(!hasVisibleReadersRef.current);
       setReaderError(null);
 
-      const { data, error } = await supabase
-        .from('user_book_profiles')
-        .select(
-          `
-          user_id,
-          active_book_status,
-          active_book_note,
-          profiles:user_id (
-            id,
-            display_name,
-            age,
-            bio,
-            photo_url
-          )
-        `,
-        )
-        .eq('active_book_id', activeBook.id)
-        .neq('user_id', userId);
+      const { data, error } = await supabase.rpc('discover_readers_for_book', {
+        p_active_book_id: activeBook.id,
+      });
 
       if (loadSequenceRef.current !== loadSequence) {
         return;
@@ -109,7 +107,16 @@ export function DiscoverScreen({
           user_id: reader.user_id,
           active_book_status: reader.active_book_status,
           active_book_note: reader.active_book_note,
-          profiles: Array.isArray(reader.profiles) ? reader.profiles[0] ?? null : reader.profiles,
+          distance_km: reader.distance_km,
+          result_section: reader.result_section,
+          profiles: {
+            id: reader.profile_id,
+            display_name: reader.display_name,
+            age: reader.age,
+            bio: reader.bio,
+            photo_url: reader.photo_url,
+            location_enabled: reader.location_enabled,
+          },
         }));
 
         setReaders(normalizedReaders);
@@ -138,7 +145,7 @@ export function DiscoverScreen({
       {readerError ? <Text style={styles.errorText}>{readerError}</Text> : null}
 
       {!readerError ? (
-        <FlatList
+        <SectionList
           ListHeaderComponent={
             !isLoadingReaders && visibleReaders.length > 0 ? (
               <Text style={styles.resultsSummaryText}>
@@ -147,7 +154,6 @@ export function DiscoverScreen({
             ) : null
           }
           contentContainerStyle={styles.discoverResultsListContent}
-          data={isLoadingReaders && visibleReaders.length === 0 ? [] : visibleReaders}
           keyExtractor={(reader) => reader.user_id}
           ListEmptyComponent={
             isLoadingReaders ? (
@@ -165,6 +171,11 @@ export function DiscoverScreen({
               </View>
             )
           }
+          renderSectionHeader={({ section }) =>
+            !isLoadingReaders && visibleReaders.length > 0 && hasLocationSections ? (
+              <Text style={styles.resultsSectionTitle}>{section.title}</Text>
+            ) : null
+          }
           renderItem={({ item: reader }) => {
             const profile = reader.profiles;
 
@@ -181,6 +192,11 @@ export function DiscoverScreen({
                         {profile.age ? `, ${profile.age}` : ''}
                       </Text>
                       <View style={styles.readerActiveBookStatus}>
+                        {reader.distance_km !== null ? (
+                          <Text style={styles.readerDistanceText}>
+                            {Math.max(1, Math.round(reader.distance_km))} km away
+                          </Text>
+                        ) : null}
                         <ActiveBookStatusPill status={reader.active_book_status} />
                       </View>
                     </View>
@@ -194,6 +210,7 @@ export function DiscoverScreen({
               </Pressable>
             );
           }}
+          sections={isLoadingReaders && visibleReaders.length === 0 ? [] : readerSections}
           style={styles.shellBody}
         />
       ) : null}

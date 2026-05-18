@@ -209,6 +209,44 @@ export const styles = StyleSheet.create({
     gap: 12,
     marginTop: 8,
   },
+  locationSettingsCard: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 14,
+    padding: 16,
+  },
+  locationSettingsHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  locationSettingsHeaderText: {
+    flex: 1,
+    gap: 4,
+  },
+  radiusControl: {
+    gap: 8,
+  },
+  radiusHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  radiusLabel: {
+    color: palette.mutedInk,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  radiusValue: {
+    color: palette.accentDark,
+    fontSize: 14,
+    fontWeight: '900',
+    lineHeight: 20,
+  },
   input: {
     backgroundColor: palette.panel,
     borderColor: palette.line,
@@ -640,6 +678,13 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 20,
   },
+  resultsSectionTitle: {
+    color: palette.ink,
+    fontSize: 15,
+    fontWeight: '900',
+    lineHeight: 20,
+    paddingTop: 4,
+  },
   unifiedList: {
     backgroundColor: palette.panel,
     borderColor: palette.line,
@@ -756,6 +801,12 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  readerDistanceText: {
+    color: palette.mutedInk,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
   readerBioMuted: {
     color: palette.mutedInk,
     fontSize: 14,
@@ -853,6 +904,28 @@ export const styles = StyleSheet.create({
     color: palette.mutedInk,
     fontSize: 15,
     lineHeight: 21,
+    textAlign: 'center',
+  },
+  profileLocationPanel: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    gap: 5,
+    marginTop: 4,
+    paddingTop: 2,
+  },
+  profileLocationTitle: {
+    color: palette.ink,
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 0,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  profileLocationMeta: {
+    color: palette.mutedInk,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
     textAlign: 'center',
   },
   messagesListContent: {

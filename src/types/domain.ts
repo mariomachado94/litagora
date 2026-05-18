@@ -4,6 +4,11 @@ export type Profile = {
   age: number | null;
   bio: string | null;
   photo_url: string | null;
+  location_label?: string | null;
+  location_enabled?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  radius_km?: number | null;
 };
 
 export type Book = {
@@ -47,6 +52,8 @@ export type DiscoverableReader = {
   user_id: string;
   active_book_status: ActiveBookStatus | null;
   active_book_note: string | null;
+  distance_km: number | null;
+  result_section: 'all' | 'nearby' | 'location_unknown';
   profiles: Profile | null;
 };
 
@@ -54,7 +61,14 @@ export type DiscoverableReaderRow = {
   user_id: string;
   active_book_status: ActiveBookStatus | null;
   active_book_note: string | null;
-  profiles: Profile | Profile[] | null;
+  profile_id: string;
+  display_name: string;
+  age: number | null;
+  bio: string | null;
+  photo_url: string | null;
+  location_enabled: boolean;
+  distance_km: number | null;
+  result_section: 'all' | 'nearby' | 'location_unknown';
 };
 
 export type ConnectionRequest = {

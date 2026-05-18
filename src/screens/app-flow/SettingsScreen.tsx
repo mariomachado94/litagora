@@ -1,4 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { loadLibraryBooks } from '@/src/lib/libraryBooks';
 import { styles } from '@/src/styles/appStyles';
+import { palette } from '@/src/theme/palette';
 import { ActiveBookProfile, Book, LibraryBook, Profile, TopBook } from '@/src/types/domain';
 
 type SettingsScreenProps = {
@@ -37,6 +39,8 @@ export function SettingsScreen({
   const topBooks = libraryBooks.filter(
     (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
   );
+  const locationEnabled = profile.location_enabled ?? false;
+  const locationSummary = profile.location_label ?? 'Location name unavailable';
 
   useEffect(() => {
     if (!isFocused) {
@@ -90,6 +94,15 @@ export function SettingsScreen({
         ) : (
           <Text style={styles.readerBioMuted}>No bio yet.</Text>
         )}
+        {locationEnabled ? (
+          <View style={styles.profileLocationPanel}>
+            <Ionicons color={palette.accentDark} name="location-outline" size={17} />
+            <Text style={styles.profileLocationTitle}>{locationSummary}</Text>
+            <Text style={styles.profileLocationMeta}>
+              Discovery radius: {profile.radius_km ?? 25} km
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <ActiveBookCard

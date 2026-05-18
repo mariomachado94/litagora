@@ -45,6 +45,12 @@
         {
           "photosPermission": "Allow Bookie to access your photos so you can choose a profile picture."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Bookie to use your approximate location to find nearby readers on your active book."
+        }
       ]
     ],
     "experiments": {

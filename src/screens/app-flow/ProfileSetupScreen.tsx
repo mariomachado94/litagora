@@ -73,7 +73,9 @@ export function ProfileSetupScreen({
         },
         { onConflict: 'id' },
       )
-      .select('id, display_name, age, bio, photo_url')
+      .select(
+        'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude, radius_km',
+      )
       .single();
 
     setIsSaving(false);
