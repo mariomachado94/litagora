@@ -3,15 +3,17 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
+import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { loadTopBooks } from '@/src/lib/topBooks';
+import { loadLibraryBooks } from '@/src/lib/libraryBooks';
 import { styles } from '@/src/styles/appStyles';
-import { ActiveBookProfile, Book, Profile, TopBook } from '@/src/types/domain';
+import { ActiveBookProfile, Book, LibraryBook, Profile, TopBook } from '@/src/types/domain';
 
 type SettingsScreenProps = {
   activeBookProfile: ActiveBookProfile & { books: Book };
   onChangeActiveBook: () => void;
+  onEditLibrary: () => void;
   onEditProfile: () => void;
   onEditTopBooks: () => void;
   onSignOut: () => void;
@@ -22,15 +24,19 @@ type SettingsScreenProps = {
 export function SettingsScreen({
   activeBookProfile,
   onChangeActiveBook,
+  onEditLibrary,
   onEditProfile,
   onEditTopBooks,
   onSignOut,
   profile,
   userId,
 }: SettingsScreenProps) {
-  const [topBooks, setTopBooks] = useState<TopBook[]>([]);
-  const [topBooksError, setTopBooksError] = useState<string | null>(null);
+  const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
+  const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
   const isFocused = useIsFocused();
+  const topBooks = libraryBooks.filter(
+    (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
+  );
 
   useEffect(() => {
     if (!isFocused) {
@@ -39,23 +45,23 @@ export function SettingsScreen({
 
     let isMounted = true;
 
-    async function refreshTopBooks() {
-      setTopBooksError(null);
+    async function refreshLibraryBooks() {
+      setLibraryBooksError(null);
 
-      const { topBooks: nextTopBooks, errorMessage } = await loadTopBooks(userId);
+      const { libraryBooks: nextLibraryBooks, errorMessage } = await loadLibraryBooks(userId);
 
       if (!isMounted) {
         return;
       }
 
       if (errorMessage) {
-        setTopBooksError(errorMessage);
+        setLibraryBooksError(errorMessage);
       } else {
-        setTopBooks(nextTopBooks);
+        setLibraryBooks(nextLibraryBooks);
       }
     }
 
-    refreshTopBooks();
+    refreshLibraryBooks();
 
     return () => {
       isMounted = false;
@@ -93,7 +99,8 @@ export function SettingsScreen({
         onChangeActiveBook={onChangeActiveBook}
       />
       <TopBooksCard showEmptySlotsWhenEmpty topBooks={topBooks} onPress={onEditTopBooks} />
-      {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
+      <LibraryCard libraryBooks={libraryBooks} onPress={onEditLibrary} />
+      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
 
       <View style={styles.actions}>
         <Pressable onPress={onSignOut} style={styles.secondaryButton}>

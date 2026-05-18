@@ -14,9 +14,10 @@ import {
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
+import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { loadTopBooks } from '@/src/lib/topBooks';
+import { loadLibraryBooks } from '@/src/lib/libraryBooks';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -26,6 +27,7 @@ import {
   DiscoverableReaderRow,
   Profile,
   TopBook,
+  LibraryBook,
   ActiveBookStatus,
 } from '@/src/types/domain';
 
@@ -224,32 +226,35 @@ export function ProfileDetailScreen({
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestIntroMessage, setRequestIntroMessage] = useState('');
   const [isRequestModalVisible, setIsRequestModalVisible] = useState(false);
-  const [topBooks, setTopBooks] = useState<TopBook[]>([]);
-  const [topBooksError, setTopBooksError] = useState<string | null>(null);
+  const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
+  const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
   const [profileActionState, setProfileActionState] = useState<ProfileActionState>(
     showRequestAction ? 'checking' : 'can-send',
+  );
+  const topBooks = libraryBooks.filter(
+    (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
   );
 
   useEffect(() => {
     let isMounted = true;
 
-    async function refreshTopBooks() {
-      setTopBooksError(null);
+    async function refreshLibraryBooks() {
+      setLibraryBooksError(null);
 
-      const { topBooks: nextTopBooks, errorMessage } = await loadTopBooks(profile.id);
+      const { libraryBooks: nextLibraryBooks, errorMessage } = await loadLibraryBooks(profile.id);
 
       if (!isMounted) {
         return;
       }
 
       if (errorMessage) {
-        setTopBooksError(errorMessage);
+        setLibraryBooksError(errorMessage);
       } else {
-        setTopBooks(nextTopBooks);
+        setLibraryBooks(nextLibraryBooks);
       }
     }
 
-    refreshTopBooks();
+    refreshLibraryBooks();
 
     return () => {
       isMounted = false;
@@ -390,7 +395,8 @@ export function ProfileDetailScreen({
       ) : null}
 
       {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
-      {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
+      {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
+      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
 
       {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
       {showRequestAction && profileActionState === 'checking' ? (

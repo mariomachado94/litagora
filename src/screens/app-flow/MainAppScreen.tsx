@@ -14,6 +14,7 @@ import { ActiveBookProfile, Book, ConnectionRequest, Match, Profile } from '@/sr
 import { ActiveBookChangeScreen } from './ActiveBookSelectionScreen';
 import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
 import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
+import { LibraryEditScreen } from './LibraryScreen';
 import { RequestDetailScreen, RequestsScreen } from './RequestsScreen';
 import { ProfileEditScreen } from './ProfileEditScreen';
 import { SettingsScreen } from './SettingsScreen';
@@ -39,6 +40,7 @@ type AppStackParamList = {
   };
   ProfileEdit: undefined;
   ActiveBookChange: undefined;
+  LibraryEdit: undefined;
   TopBooksEdit: undefined;
   ChatThread: { match: Match };
 };
@@ -191,6 +193,7 @@ export function MainAppScreen({
                   <SettingsScreen
                     activeBookProfile={activeBookProfile}
                     onChangeActiveBook={() => navigation.navigate('ActiveBookChange')}
+                    onEditLibrary={() => navigation.navigate('LibraryEdit')}
                     onEditProfile={() => navigation.navigate('ProfileEdit')}
                     onEditTopBooks={() => navigation.navigate('TopBooksEdit')}
                     onSignOut={onSignOut}
@@ -312,6 +315,9 @@ export function MainAppScreen({
         </Stack.Screen>
         <Stack.Screen name="TopBooksEdit" options={{ title: 'Set your top books' }}>
           {() => <TopBooksEditScreen userId={userId} />}
+        </Stack.Screen>
+        <Stack.Screen name="LibraryEdit" options={{ title: 'Edit library' }}>
+          {() => <LibraryEditScreen userId={userId} />}
         </Stack.Screen>
         <Stack.Screen
           name="ChatThread"

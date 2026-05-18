@@ -11,7 +11,12 @@ type BookCoverProps = {
   variant: 'active' | 'searchResult' | 'topList' | 'topShelf';
 };
 
-export function BookCover({ coverUrl, fallback, title, variant }: BookCoverProps) {
+export function BookCover({
+  coverUrl,
+  fallback,
+  title,
+  variant,
+}: BookCoverProps) {
   const [didFail, setDidFail] = useState(false);
   const frameStyle =
     variant === 'active'

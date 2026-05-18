@@ -13,7 +13,12 @@ import {
 import { BookCover } from '@/src/components/BookCover';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
-import { addTopBook, loadTopBooks, removeTopBook } from '@/src/lib/topBooks';
+import {
+  addTopBook,
+  loadTopBooks,
+  removeTopBook,
+  updateLibraryBookState,
+} from '@/src/lib/libraryBooks';
 import { useBookSearch } from '@/src/lib/useBookSearch';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -114,6 +119,41 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
     setTopBooks(nextTopBooks);
   }
 
+  async function toggleTopBookState({
+    hasWrittenAbout,
+    isRead,
+    topBook,
+  }: {
+    hasWrittenAbout: boolean;
+    isRead: boolean;
+    topBook: TopBook;
+  }) {
+    setPendingBookId(topBook.book_id);
+    setErrorMessage(null);
+
+    const { errorMessage: updateError } = await updateLibraryBookState({
+      bookId: topBook.book_id,
+      hasWrittenAbout,
+      isRead,
+      userId,
+    });
+
+    setPendingBookId(null);
+
+    if (updateError) {
+      setErrorMessage(updateError);
+      return;
+    }
+
+    setTopBooks((currentTopBooks) =>
+      currentTopBooks.map((currentTopBook) =>
+        currentTopBook.book_id === topBook.book_id
+          ? { ...currentTopBook, has_written_about: hasWrittenAbout, is_read: isRead }
+          : currentTopBook,
+      ),
+    );
+  }
+
   return (
     <View style={styles.content}>
       {isLoading ? (
@@ -211,13 +251,57 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
             <View key={topBook.book_id} style={styles.selectedTopBookRow}>
               <BookCover
                 coverUrl={topBook.books?.cover_url}
-                fallback={topBook.position}
+                fallback={topBook.top_shelf_position}
                 title={topBook.books?.title}
                 variant="topList"
               />
               <View style={styles.bookOptionText}>
                 <Text style={styles.bookTitle}>{topBook.books?.title}</Text>
                 <Text style={styles.bookAuthor}>{topBook.books?.author ?? 'Unknown author'}</Text>
+                <View style={styles.bookStateActions}>
+                  <Pressable
+                    disabled={pendingBookId !== null || pendingExternalId !== null}
+                    onPress={() =>
+                      toggleTopBookState({
+                        topBook,
+                        isRead: !topBook.is_read,
+                        hasWrittenAbout: topBook.has_written_about,
+                      })
+                    }
+                    style={[
+                      styles.bookStateToggle,
+                      topBook.is_read && styles.bookStateToggleSelected,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.bookStateToggleText,
+                        topBook.is_read && styles.bookStateToggleTextSelected,
+                      ]}>
+                      Read
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={pendingBookId !== null || pendingExternalId !== null}
+                    onPress={() =>
+                      toggleTopBookState({
+                        topBook,
+                        isRead: topBook.is_read,
+                        hasWrittenAbout: !topBook.has_written_about,
+                      })
+                    }
+                    style={[
+                      styles.bookStateToggle,
+                      topBook.has_written_about && styles.bookStateToggleSelected,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.bookStateToggleText,
+                        topBook.has_written_about && styles.bookStateToggleTextSelected,
+                      ]}>
+                      Written
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
               <Pressable
                 disabled={pendingBookId !== null || pendingExternalId !== null}

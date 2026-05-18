@@ -53,7 +53,7 @@ npm run android
 
 ## Database
 
-The initial schema draft lives in `supabase/schema.sql`. It covers profiles, books, active book state, top books, connection requests, matches, and messages.
+The initial schema draft lives in `supabase/schema.sql`. It covers profiles, books, active book state, library books, connection requests, matches, and messages.
 
 If working against an existing hosted Supabase project, also check the SQL patch files in `supabase/`.
 

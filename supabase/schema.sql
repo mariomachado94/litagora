@@ -39,15 +39,22 @@ create table public.user_book_profiles (
   updated_at timestamptz not null default now()
 );
 
-create table public.top_books (
+create table public.user_library_books (
   user_id uuid not null references public.profiles(id) on delete cascade,
   book_id uuid not null references public.books(id) on delete cascade,
-  note text,
-  position integer not null check (position >= 1 and position <= 5),
+  is_read boolean not null default false,
+  has_written_about boolean not null default false,
+  top_shelf_position integer check (
+    top_shelf_position is null or (top_shelf_position >= 1 and top_shelf_position <= 5)
+  ),
   created_at timestamptz not null default now(),
-  primary key (user_id, book_id),
-  unique (user_id, position)
+  updated_at timestamptz not null default now(),
+  primary key (user_id, book_id)
 );
+
+create unique index user_library_books_top_shelf_position_key
+  on public.user_library_books (user_id, top_shelf_position)
+  where top_shelf_position is not null;
 
 create table public.connection_requests (
   id uuid primary key default gen_random_uuid(),
@@ -83,7 +90,7 @@ create table public.messages (
 alter table public.profiles enable row level security;
 alter table public.books enable row level security;
 alter table public.user_book_profiles enable row level security;
-alter table public.top_books enable row level security;
+alter table public.user_library_books enable row level security;
 alter table public.connection_requests enable row level security;
 alter table public.matches enable row level security;
 alter table public.messages enable row level security;
@@ -182,14 +189,67 @@ create policy "book profiles are readable by signed-in users"
   to authenticated
   using (true);
 
-create policy "users can manage their top books"
-  on public.top_books for all
+create or replace function public.enforce_user_library_books_limits()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  total_count integer;
+  standard_count integer;
+  top_shelf_count integer;
+begin
+  select count(*)
+    into total_count
+    from public.user_library_books
+    where user_id = new.user_id
+      and book_id <> new.book_id;
+
+  if total_count >= 15 then
+    raise exception 'Library is limited to 15 books.';
+  end if;
+
+  if new.top_shelf_position is null then
+    select count(*)
+      into standard_count
+      from public.user_library_books
+      where user_id = new.user_id
+        and book_id <> new.book_id
+        and top_shelf_position is null;
+
+    if standard_count >= 10 then
+      raise exception 'Library is limited to 10 non-top-shelf books.';
+    end if;
+  else
+    select count(*)
+      into top_shelf_count
+      from public.user_library_books
+      where user_id = new.user_id
+        and book_id <> new.book_id
+        and top_shelf_position is not null;
+
+    if top_shelf_count >= 5 then
+      raise exception 'Top Book Shelf is limited to 5 books.';
+    end if;
+  end if;
+
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger enforce_user_library_books_limits
+  before insert or update on public.user_library_books
+  for each row execute function public.enforce_user_library_books_limits();
+
+create policy "users can manage their library books"
+  on public.user_library_books for all
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-create policy "top books are readable by signed-in users"
-  on public.top_books for select
+create policy "library books are readable by signed-in users"
+  on public.user_library_books for select
   to authenticated
   using (true);
 
@@ -244,7 +304,7 @@ grant usage on schema public to authenticated;
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update on public.books to authenticated;
 grant select, insert, update, delete on public.user_book_profiles to authenticated;
-grant select, insert, update, delete on public.top_books to authenticated;
+grant select, insert, update, delete on public.user_library_books to authenticated;
 grant select, insert, update on public.connection_requests to authenticated;
 grant select on public.matches to authenticated;
 grant select, insert on public.messages to authenticated;

@@ -41,7 +41,7 @@ Implemented:
 - Chats list from matches.
 - Plain-text chat thread with persisted messages.
 - Profile editing with profile photo upload through Supabase Storage.
-- Top books selection and display.
+- Library selection and display, including Top Book Shelf as a positioned subset.
 - Optional request intro messages.
 
 Still placeholder or rough:
@@ -101,7 +101,7 @@ Key tables:
 - `profiles`: app-level user profile tied to `auth.users`.
 - `books`: lazy local cache of externally sourced books.
 - `user_book_profiles`: one active book per user.
-- `top_books`: taste/identity books, max 5 by position.
+- `user_library_books`: user book collection, including top-shelf position and profile badges.
 - `connection_requests`: pending/accepted/declined requests anchored to a book.
 - `matches`: durable 1:1 relationship after request acceptance.
 - `messages`: plain-text chat messages under a match.
@@ -121,6 +121,7 @@ SQL patch files for existing hosted Supabase projects:
 - `supabase/apply-match-insert-policy.sql`
 - `supabase/apply-accept-connection-request-rpc.sql`
 - `supabase/apply-match-uniqueness-and-rpc-only.sql`
+- `supabase/apply-user-library-books.sql`
 
 These were added because the Supabase project was created with automatic table exposure disabled. Fresh schema setup should use `supabase/schema.sql`.
 

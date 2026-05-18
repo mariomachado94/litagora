@@ -476,6 +476,14 @@ export const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
   },
+  libraryCard: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 14,
+    padding: 16,
+  },
   topBooksHeader: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -493,6 +501,27 @@ export const styles = StyleSheet.create({
   },
   topBookShelfCompact: {
     justifyContent: 'center',
+  },
+  libraryTopShelfSection: {
+    gap: 12,
+  },
+  libraryTopShelfRow: {
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'flex-start',
+  },
+  libraryTopShelfDivider: {
+    backgroundColor: palette.line,
+    height: 1,
+    width: '100%',
+  },
+  libraryStandardRows: {
+    gap: 12,
+  },
+  libraryStandardRow: {
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'flex-start',
   },
   topBookShelfCoverFrame: {
     alignItems: 'center',
@@ -536,6 +565,48 @@ export const styles = StyleSheet.create({
     gap: 12,
     minHeight: 76,
     padding: 12,
+  },
+  bookStateActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  bookStateToggle: {
+    alignItems: 'center',
+    borderColor: palette.line,
+    borderRadius: 999,
+    borderWidth: 1,
+    minHeight: 30,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  bookStateToggleSelected: {
+    backgroundColor: palette.accentDark,
+    borderColor: palette.accentDark,
+  },
+  bookStateToggleText: {
+    color: palette.accentDark,
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 16,
+  },
+  bookStateToggleTextSelected: {
+    color: '#ffffff',
+  },
+  libraryTopShelfLabel: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: 8,
+  },
+  libraryTopShelfLabelText: {
+    color: palette.mutedInk,
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 16,
+    textAlign: 'center',
   },
   cardLabel: {
     color: palette.accent,

@@ -2,13 +2,14 @@ import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { loadTopBooks } from '@/src/lib/topBooks';
+import { loadLibraryBooks } from '@/src/lib/libraryBooks';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { ConnectionRequest, ConnectionRequestRow, TopBook } from '@/src/types/domain';
+import { ConnectionRequest, ConnectionRequestRow, LibraryBook, TopBook } from '@/src/types/domain';
 
 type RequestsScreenProps = {
   currentUserId: string;
@@ -308,10 +309,13 @@ export function RequestDetailScreen({
   const [isAcceptingRequest, setIsAcceptingRequest] = useState(false);
   const [isRejectingRequest, setIsRejectingRequest] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
-  const [topBooks, setTopBooks] = useState<TopBook[]>([]);
-  const [topBooksError, setTopBooksError] = useState<string | null>(null);
+  const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
+  const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
   const profile = request.profiles;
   const profileId = profile?.id;
+  const topBooks = libraryBooks.filter(
+    (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
+  );
 
   useEffect(() => {
     if (!profileId) {
@@ -321,23 +325,24 @@ export function RequestDetailScreen({
     let isMounted = true;
     const targetProfileId = profileId;
 
-    async function refreshTopBooks() {
-      setTopBooksError(null);
+    async function refreshLibraryBooks() {
+      setLibraryBooksError(null);
 
-      const { topBooks: nextTopBooks, errorMessage } = await loadTopBooks(targetProfileId);
+      const { libraryBooks: nextLibraryBooks, errorMessage } =
+        await loadLibraryBooks(targetProfileId);
 
       if (!isMounted) {
         return;
       }
 
       if (errorMessage) {
-        setTopBooksError(errorMessage);
+        setLibraryBooksError(errorMessage);
       } else {
-        setTopBooks(nextTopBooks);
+        setLibraryBooks(nextLibraryBooks);
       }
     }
 
-    refreshTopBooks();
+    refreshLibraryBooks();
 
     return () => {
       isMounted = false;
@@ -416,7 +421,8 @@ export function RequestDetailScreen({
       ) : null}
 
       {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
-      {topBooksError ? <Text style={styles.errorText}>{topBooksError}</Text> : null}
+      {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
+      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
 
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
 

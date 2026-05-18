@@ -24,16 +24,23 @@ export type ActiveBookProfile = {
   books: Book | null;
 };
 
-export type TopBook = {
+export type LibraryBook = {
   user_id: string;
   book_id: string;
-  note: string | null;
-  position: number;
+  is_read: boolean;
+  has_written_about: boolean;
+  top_shelf_position: number | null;
+  created_at: string;
+  updated_at: string;
   books: Book | null;
 };
 
-export type TopBookRow = Omit<TopBook, 'books'> & {
+export type LibraryBookRow = Omit<LibraryBook, 'books'> & {
   books: Book | Book[] | null;
+};
+
+export type TopBook = LibraryBook & {
+  top_shelf_position: number;
 };
 
 export type DiscoverableReader = {
