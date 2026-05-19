@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -17,15 +18,72 @@ import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { Match, MatchRow, Message } from '@/src/types/domain';
+import { ChatListMatch, ChatListRow, Match, Message } from '@/src/types/domain';
 
 type ChatsScreenProps = {
   currentUserId: string;
-  onOpenMatch: (match: Match) => void;
+  onUnreadCountChange: (count: number) => void;
+  onOpenMatch: (match: ChatListMatch) => void;
+  refreshKey: number;
 };
 
-export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
-  const [matches, setMatches] = useState<Match[]>([]);
+function toChatMatch(row: ChatListRow): ChatListMatch {
+  return {
+    id: row.id,
+    user_a_id: row.user_a_id,
+    user_b_id: row.user_b_id,
+    origin_book_id: row.origin_book_id,
+    created_at: row.created_at,
+    latest_activity_at: row.latest_activity_at,
+    latest_message_id: row.latest_message_id,
+    latest_message_sender_id: row.latest_message_sender_id,
+    latest_message_body: row.latest_message_body,
+    latest_message_created_at: row.latest_message_created_at,
+    unread_count: row.unread_count,
+    userA: {
+      id: row.user_a_id,
+      display_name: row.user_a_display_name,
+      age: row.user_a_age,
+      bio: row.user_a_bio,
+      photo_url: row.user_a_photo_url,
+    },
+    userB: {
+      id: row.user_b_id,
+      display_name: row.user_b_display_name,
+      age: row.user_b_age,
+      bio: row.user_b_bio,
+      photo_url: row.user_b_photo_url,
+    },
+    books:
+      row.origin_book_id && row.book_external_source && row.book_external_id && row.book_title
+        ? {
+            id: row.origin_book_id,
+            external_source: row.book_external_source,
+            external_id: row.book_external_id,
+            title: row.book_title,
+            author: row.book_author,
+            cover_url: row.book_cover_url,
+          }
+        : null,
+  };
+}
+
+function formatLatestMessagePreview(match: ChatListMatch, currentUserId: string) {
+  if (!match.latest_message_body) {
+    return `Matched on ${match.books?.title ?? 'a shared book'}`;
+  }
+
+  const prefix = match.latest_message_sender_id === currentUserId ? 'You: ' : '';
+  return `${prefix}${match.latest_message_body}`;
+}
+
+export function ChatsScreen({
+  currentUserId,
+  onUnreadCountChange,
+  onOpenMatch,
+  refreshKey,
+}: ChatsScreenProps) {
+  const [matches, setMatches] = useState<ChatListMatch[]>([]);
   const [isLoadingMatches, setIsLoadingMatches] = useState(true);
   const [matchError, setMatchError] = useState<string | null>(null);
   const isFocused = useIsFocused();
@@ -37,88 +95,79 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
     hasVisibleMatchesRef.current = matches.length > 0;
   }, [matches.length]);
 
-  useEffect(() => {
-    if (!isFocused) {
+  const loadMatches = useCallback(async () => {
+    if (!supabase) {
       return;
     }
 
+    const shouldShowStatus = isFocused;
     const loadSequence = loadSequenceRef.current + 1;
     loadSequenceRef.current = loadSequence;
 
-    async function loadMatches() {
-      if (!supabase) {
-        return;
-      }
-
+    if (shouldShowStatus) {
       setIsLoadingMatches(!hasVisibleMatchesRef.current);
       setMatchError(null);
-
-      const { data, error } = await supabase
-        .from('matches')
-        .select(
-          `
-          id,
-          user_a_id,
-          user_b_id,
-          origin_book_id,
-          created_at,
-          userA:user_a_id (
-            id,
-            display_name,
-            age,
-            bio,
-            photo_url
-          ),
-          userB:user_b_id (
-            id,
-            display_name,
-            age,
-            bio,
-            photo_url
-          ),
-          books:origin_book_id (
-            id,
-            external_source,
-            external_id,
-            title,
-            author,
-            cover_url
-          )
-        `,
-        )
-        .or(`user_a_id.eq.${currentUserId},user_b_id.eq.${currentUserId}`)
-        .order('created_at', { ascending: false });
-
-      if (loadSequenceRef.current !== loadSequence) {
-        return;
-      }
-
-      if (error) {
-        setMatchError(error.message);
-      } else {
-        const normalizedMatches = ((data ?? []) as MatchRow[]).map((match) => ({
-          ...match,
-          userA: Array.isArray(match.userA) ? match.userA[0] ?? null : match.userA,
-          userB: Array.isArray(match.userB) ? match.userB[0] ?? null : match.userB,
-          books: Array.isArray(match.books) ? match.books[0] ?? null : match.books,
-        }));
-
-        setMatches(normalizedMatches);
-        hasVisibleMatchesRef.current = normalizedMatches.length > 0;
-      }
-
-      setIsLoadingMatches(false);
     }
 
-    loadMatches();
+    const { data, error } = await supabase.rpc('list_user_chats');
+
+    if (loadSequenceRef.current !== loadSequence) {
+      return;
+    }
+
+    if (error) {
+      if (shouldShowStatus) {
+        setMatchError(error.message);
+      }
+    } else {
+      const normalizedMatches = ((data ?? []) as ChatListRow[]).map(toChatMatch);
+      const unreadCount = normalizedMatches.reduce(
+        (total, match) => total + (match.unread_count ?? 0),
+        0,
+      );
+
+      setMatches(normalizedMatches);
+      onUnreadCountChange(unreadCount);
+      hasVisibleMatchesRef.current = normalizedMatches.length > 0;
+    }
+
+    if (shouldShowStatus) {
+      setIsLoadingMatches(false);
+    }
+  }, [isFocused, onUnreadCountChange]);
+
+  const openMatch = useCallback(
+    (match: ChatListMatch) => {
+      if (match.unread_count > 0) {
+        const nextUnreadCount = Math.max(
+          0,
+          matches.reduce((total, currentMatch) => total + currentMatch.unread_count, 0) -
+            match.unread_count,
+        );
+
+        setMatches((currentMatches) =>
+          currentMatches.map((currentMatch) =>
+            currentMatch.id === match.id ? { ...currentMatch, unread_count: 0 } : currentMatch,
+          ),
+        );
+        onUnreadCountChange(nextUnreadCount);
+      }
+
+      onOpenMatch({ ...match, unread_count: 0 });
+    },
+    [matches, onOpenMatch, onUnreadCountChange],
+  );
+
+  useEffect(() => {
+    void loadMatches();
 
     return () => {
       loadSequenceRef.current += 1;
     };
-  }, [currentUserId, isFocused]);
+  }, [currentUserId, isFocused, loadMatches, refreshKey]);
 
   return (
-    <View style={styles.appContent}>
+    <View style={[styles.appContent, styles.shellBody]}>
       {isLoadingMatches && matches.length === 0 ? (
         <View style={[styles.centeredPanel, styles.statusInset, styles.chatEmptyState]}>
           <ActivityIndicator color={palette.accent} />
@@ -138,28 +187,40 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
       ) : null}
 
       {!isLoadingMatches && matches.length > 0 ? (
-        <View style={styles.unifiedList}>
+        <ScrollView
+          contentContainerStyle={styles.unifiedList}
+          keyboardShouldPersistTaps="handled"
+          style={styles.shellBody}>
           {matches.map((match) => {
             const otherProfile = match.user_a_id === currentUserId ? match.userB : match.userA;
 
             return (
               <Pressable
                 key={match.id}
-                onPress={() => onOpenMatch(match)}
+                onPress={() => openMatch(match)}
                 style={[styles.readerCard, styles.unifiedReaderCard, styles.unifiedListRow]}>
                 <ProfileAvatar profile={otherProfile} />
                 <View style={styles.readerCardBody}>
-                  <Text style={styles.readerName}>
-                    {otherProfile?.display_name ?? 'Unknown reader'}
-                  </Text>
-                  <Text style={styles.readerBio}>
-                    Matched on {match.books?.title ?? 'a shared book'}
+                  <View style={styles.chatListRowHeader}>
+                    <Text numberOfLines={1} style={[styles.readerName, styles.chatListReaderName]}>
+                      {otherProfile?.display_name ?? 'Unknown reader'}
+                    </Text>
+                    {(match.unread_count ?? 0) > 0 ? (
+                      <View style={styles.chatUnreadBadge}>
+                        <Text style={styles.chatUnreadBadgeText}>
+                          {(match.unread_count ?? 0) > 9 ? '9+' : match.unread_count}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text numberOfLines={1} style={styles.readerBio}>
+                    {formatLatestMessagePreview(match, currentUserId)}
                   </Text>
                 </View>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -168,9 +229,20 @@ export function ChatsScreen({ currentUserId, onOpenMatch }: ChatsScreenProps) {
 type ChatThreadScreenProps = {
   currentUserId: string;
   match: Match;
+  onReadStateChange: () => void;
 };
 
-export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps) {
+function appendMessageOnce(currentMessages: Message[], nextMessage: Message) {
+  if (currentMessages.some((message) => message.id === nextMessage.id)) {
+    return currentMessages;
+  }
+
+  return [...currentMessages, nextMessage].sort((firstMessage, secondMessage) =>
+    firstMessage.created_at.localeCompare(secondMessage.created_at),
+  );
+}
+
+export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: ChatThreadScreenProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageBody, setMessageBody] = useState('');
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
@@ -180,16 +252,35 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
   const messagesScrollRef = useRef<ScrollView>(null);
   const shouldScrollToBottomRef = useRef(false);
 
+  const scrollToBottom = useCallback((animated = false) => {
+    requestAnimationFrame(() => {
+      messagesScrollRef.current?.scrollToEnd({ animated });
+    });
+  }, []);
+
   function scrollToBottomAfterRender() {
     if (!shouldScrollToBottomRef.current) {
       return;
     }
 
-    requestAnimationFrame(() => {
-      messagesScrollRef.current?.scrollToEnd({ animated: false });
-      shouldScrollToBottomRef.current = false;
-    });
+    scrollToBottom(false);
+    shouldScrollToBottomRef.current = false;
   }
+
+  const markCurrentMatchRead = useCallback(async (readThrough: string | null) => {
+    if (!supabase || !readThrough) {
+      return;
+    }
+
+    const { error } = await supabase.rpc('mark_match_read_through', {
+      p_match_id: match.id,
+      p_read_through: readThrough,
+    });
+
+    if (!error) {
+      onReadStateChange();
+    }
+  }, [match.id, onReadStateChange]);
 
   useEffect(() => {
     let isMounted = true;
@@ -219,6 +310,7 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
         const loadedMessages = (data ?? []) as Message[];
         setMessages(loadedMessages);
         shouldScrollToBottomRef.current = loadedMessages.length > 0;
+        void markCurrentMatchRead(loadedMessages[loadedMessages.length - 1]?.created_at ?? null);
       }
 
       setIsLoadingMessages(false);
@@ -229,7 +321,48 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
     return () => {
       isMounted = false;
     };
-  }, [match.id]);
+  }, [markCurrentMatchRead, match.id]);
+
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+
+    const supabaseClient = supabase;
+    const channel = supabaseClient
+      .channel(`chat-thread:${match.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${match.id}` },
+        (payload) => {
+          const nextMessage = payload.new as Message;
+
+          setMessages((currentMessages) => appendMessageOnce(currentMessages, nextMessage));
+          shouldScrollToBottomRef.current = true;
+
+          if (nextMessage.sender_id !== currentUserId) {
+            void markCurrentMatchRead(nextMessage.created_at);
+          }
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabaseClient.removeChannel(channel);
+    };
+  }, [currentUserId, markCurrentMatchRead, match.id]);
+
+  useEffect(() => {
+    const keyboardShowEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const keyboardListener = Keyboard.addListener(keyboardShowEvent, () => {
+      shouldScrollToBottomRef.current = true;
+      scrollToBottom(true);
+    });
+
+    return () => {
+      keyboardListener.remove();
+    };
+  }, [scrollToBottom]);
 
   async function sendMessage() {
     if (!supabase) {
@@ -263,7 +396,7 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
       return;
     }
 
-    setMessages((currentMessages) => [...currentMessages, data as Message]);
+    setMessages((currentMessages) => appendMessageOnce(currentMessages, data as Message));
     shouldScrollToBottomRef.current = true;
     setMessageBody('');
   }
@@ -307,6 +440,7 @@ export function ChatThreadScreen({ currentUserId, match }: ChatThreadScreenProps
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={scrollToBottomAfterRender}
+        onLayout={scrollToBottomAfterRender}
         ref={messagesScrollRef}
         style={styles.shellBody}>
         {messages.length === 0 ? (

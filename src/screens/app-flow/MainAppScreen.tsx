@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
@@ -101,6 +101,8 @@ export function MainAppScreen({
   const [currentProfile, setCurrentProfile] = useState(profile);
   const [discoverRefreshKey, setDiscoverRefreshKey] = useState(0);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [chatRefreshKey, setChatRefreshKey] = useState(0);
 
   useEffect(() => {
     setCurrentProfile(profile);
@@ -133,6 +135,44 @@ export function MainAppScreen({
       isMounted = false;
     };
   }, [userId]);
+
+  const loadUnreadChatCount = useCallback(async () => {
+    if (!supabase) {
+      return;
+    }
+
+    const { data } = await supabase.rpc('count_unread_messages');
+    setUnreadChatCount(typeof data === 'number' ? data : 0);
+  }, []);
+
+  useEffect(() => {
+    void loadUnreadChatCount();
+  }, [loadUnreadChatCount]);
+
+  const refreshChatState = useCallback(() => {
+    void loadUnreadChatCount();
+    setChatRefreshKey((currentKey) => currentKey + 1);
+  }, [loadUnreadChatCount]);
+
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+
+    const supabaseClient = supabase;
+    const channel = supabaseClient
+      .channel(`main-unread-chats:${userId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        refreshChatState,
+      )
+      .subscribe();
+
+    return () => {
+      void supabaseClient.removeChannel(channel);
+    };
+  }, [refreshChatState, userId]);
 
   return (
     <Screen fullBleed>
@@ -197,6 +237,12 @@ export function MainAppScreen({
                     size={size}
                   />
                 ),
+                tabBarBadge:
+                  route.name === 'Chats' && unreadChatCount > 0
+                    ? unreadChatCount > 9
+                      ? '9+'
+                      : unreadChatCount
+                    : undefined,
                 tabBarLabelStyle: styles.tabBarLabel,
                 tabBarStyle: styles.tabBar,
                 tabBarItemStyle: styles.tabBarItem,
@@ -267,7 +313,9 @@ export function MainAppScreen({
                 {() => (
                   <ChatsScreen
                     currentUserId={userId}
+                    onUnreadCountChange={setUnreadChatCount}
                     onOpenMatch={(match) => navigation.navigate('ChatThread', { match })}
+                    refreshKey={chatRefreshKey}
                   />
                 )}
               </Tab.Screen>
@@ -431,7 +479,13 @@ export function MainAppScreen({
               title: otherProfile?.display_name ?? 'Chat',
             };
           }}>
-          {({ route }) => <ChatThreadScreen currentUserId={userId} match={route.params.match} />}
+          {({ route }) => (
+            <ChatThreadScreen
+              currentUserId={userId}
+              match={route.params.match}
+              onReadStateChange={refreshChatState}
+            />
+          )}
         </Stack.Screen>
       </Stack.Navigator>
     </Screen>

@@ -892,6 +892,29 @@ export const styles = StyleSheet.create({
     fontStyle: 'italic',
     lineHeight: 20,
   },
+  chatListRowHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  chatListReaderName: {
+    flex: 1,
+  },
+  chatUnreadBadge: {
+    alignItems: 'center',
+    backgroundColor: '#d93025',
+    borderRadius: 10,
+    justifyContent: 'center',
+    minWidth: 20,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  chatUnreadBadgeText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '900',
+    lineHeight: 14,
+  },
   markdownContent: {
     backgroundColor: palette.panel,
     borderColor: palette.line,

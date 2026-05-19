@@ -131,4 +131,40 @@ export type Message = {
   created_at: string;
 };
 
+export type ChatListMatch = Match & {
+  latest_activity_at: string;
+  latest_message_id: string | null;
+  latest_message_sender_id: string | null;
+  latest_message_body: string | null;
+  latest_message_created_at: string | null;
+  unread_count: number;
+};
+
+export type ChatListRow = {
+  id: string;
+  user_a_id: string;
+  user_b_id: string;
+  origin_book_id: string | null;
+  created_at: string;
+  latest_activity_at: string;
+  latest_message_id: string | null;
+  latest_message_sender_id: string | null;
+  latest_message_body: string | null;
+  latest_message_created_at: string | null;
+  unread_count: number;
+  user_a_display_name: string;
+  user_a_age: number | null;
+  user_a_bio: string | null;
+  user_a_photo_url: string | null;
+  user_b_display_name: string;
+  user_b_age: number | null;
+  user_b_bio: string | null;
+  user_b_photo_url: string | null;
+  book_external_source: Book['external_source'] | null;
+  book_external_id: string | null;
+  book_title: string | null;
+  book_author: string | null;
+  book_cover_url: string | null;
+};
+
 export type SeedBook = Omit<Book, 'id'>;
