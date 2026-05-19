@@ -48,6 +48,24 @@ export type TopBook = LibraryBook & {
   top_shelf_position: number;
 };
 
+export type BookArticle = {
+  id: string;
+  author_id: string;
+  book_id: string;
+  body_markdown: string;
+  created_at: string;
+  updated_at: string;
+  books: Book | null;
+};
+
+export type BookArticleRow = Omit<BookArticle, 'books'> & {
+  books: Book | Book[] | null;
+};
+
+export type BookArticleSection = 'top' | 'library' | 'archive';
+
+export type ClassifiedBookArticles = Record<BookArticleSection, BookArticle[]>;
+
 export type DiscoverableReader = {
   user_id: string;
   active_book_status: ActiveBookStatus | null;

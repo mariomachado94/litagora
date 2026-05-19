@@ -9,9 +9,18 @@ import { Screen } from '@/src/components/Screen';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { ActiveBookProfile, Book, ConnectionRequest, Match, Profile } from '@/src/types/domain';
+import {
+  ActiveBookProfile,
+  Book,
+  BookArticle,
+  BookArticleSection,
+  ConnectionRequest,
+  Match,
+  Profile,
+} from '@/src/types/domain';
 
 import { ActiveBookChangeScreen } from './ActiveBookSelectionScreen';
+import { ArticleEditorScreen, ArticlePickerScreen } from './BookArticleScreens';
 import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
 import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
 import { LibraryEditScreen } from './LibraryScreen';
@@ -42,6 +51,13 @@ type AppStackParamList = {
   ActiveBookChange: undefined;
   LibraryEdit: undefined;
   TopBooksEdit: undefined;
+  ArticlePicker: { section: Exclude<BookArticleSection, 'archive'> };
+  ArticleEditor: {
+    article: BookArticle | null;
+    authorName?: string;
+    book: Book;
+    isReadOnly?: boolean;
+  };
   ChatThread: { match: Match };
 };
 
@@ -196,6 +212,18 @@ export function MainAppScreen({
                     onEditLibrary={() => navigation.navigate('LibraryEdit')}
                     onEditProfile={() => navigation.navigate('ProfileEdit')}
                     onEditTopBooks={() => navigation.navigate('TopBooksEdit')}
+                    onManageArticles={(section) => navigation.navigate('ArticlePicker', { section })}
+                    onOpenArticle={(article) => {
+                      if (!article.books) {
+                        return;
+                      }
+
+                      navigation.navigate('ArticleEditor', {
+                        article,
+                        book: article.books,
+                        isReadOnly: false,
+                      });
+                    }}
                     onSignOut={onSignOut}
                     profile={currentProfile}
                     userId={userId}
@@ -275,13 +303,25 @@ export function MainAppScreen({
           options={({ route }) => ({
             title: route.params.profile.display_name,
           })}>
-          {({ route }) => (
+          {({ navigation, route }) => (
             <ProfileDetailScreen
               activeBook={route.params.activeBook}
               activeBookNote={route.params.activeBookNote}
               activeBookStatus={route.params.activeBookStatus}
               contextLabel={route.params.contextLabel}
               currentUserId={userId}
+              onOpenArticle={(article) => {
+                if (!article.books) {
+                  return;
+                }
+
+                navigation.navigate('ArticleEditor', {
+                  article,
+                  authorName: route.params.profile.display_name,
+                  book: article.books,
+                  isReadOnly: true,
+                });
+              }}
               profile={route.params.profile}
               showRequestAction={route.params.showRequestAction}
             />
@@ -318,6 +358,45 @@ export function MainAppScreen({
         </Stack.Screen>
         <Stack.Screen name="LibraryEdit" options={{ title: 'Edit library' }}>
           {() => <LibraryEditScreen userId={userId} />}
+        </Stack.Screen>
+        <Stack.Screen
+          name="ArticlePicker"
+          options={({ route }) => ({
+            title: route.params.section === 'top' ? 'Top book articles' : 'Library articles',
+          })}>
+          {({ navigation, route }) => (
+            <ArticlePickerScreen
+              section={route.params.section}
+              userId={userId}
+              onOpenArticle={({ article, book }) =>
+                navigation.navigate('ArticleEditor', {
+                  article,
+                  book,
+                  isReadOnly: false,
+                })
+              }
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen
+          name="ArticleEditor"
+          options={({ route }) => ({
+            title:
+              route.params.isReadOnly && route.params.authorName
+                ? `Article by ${route.params.authorName}`
+                : route.params.isReadOnly
+                ? 'Article'
+                : 'Edit article',
+          })}>
+          {({ navigation, route }) => (
+            <ArticleEditorScreen
+              article={route.params.article}
+              book={route.params.book}
+              isReadOnly={route.params.isReadOnly}
+              userId={userId}
+              onDone={() => navigation.popTo('MainTabs')}
+            />
+          )}
         </Stack.Screen>
         <Stack.Screen
           name="ChatThread"

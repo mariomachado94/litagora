@@ -4,13 +4,26 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
+import { BookArticlesCard } from '@/src/components/BookArticlesCard';
 import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { loadLibraryBooks } from '@/src/lib/libraryBooks';
+import {
+  emptyClassifiedBookArticles,
+  loadProfileBookContent,
+} from '@/src/lib/bookArticles';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { ActiveBookProfile, Book, LibraryBook, Profile, TopBook } from '@/src/types/domain';
+import {
+  ActiveBookProfile,
+  Book,
+  BookArticle,
+  BookArticleSection,
+  ClassifiedBookArticles,
+  LibraryBook,
+  Profile,
+  TopBook,
+} from '@/src/types/domain';
 
 type SettingsScreenProps = {
   activeBookProfile: ActiveBookProfile & { books: Book };
@@ -18,6 +31,8 @@ type SettingsScreenProps = {
   onEditLibrary: () => void;
   onEditProfile: () => void;
   onEditTopBooks: () => void;
+  onManageArticles: (section: Exclude<BookArticleSection, 'archive'>) => void;
+  onOpenArticle: (article: BookArticle) => void;
   onSignOut: () => void;
   profile: Profile;
   userId: string;
@@ -29,12 +44,18 @@ export function SettingsScreen({
   onEditLibrary,
   onEditProfile,
   onEditTopBooks,
+  onManageArticles,
+  onOpenArticle,
   onSignOut,
   profile,
   userId,
 }: SettingsScreenProps) {
   const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
+  const [bookArticles, setBookArticles] = useState<ClassifiedBookArticles>(
+    emptyClassifiedBookArticles,
+  );
   const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
+  const [bookArticlesError, setBookArticlesError] = useState<string | null>(null);
   const isFocused = useIsFocused();
   const topBooks = libraryBooks.filter(
     (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
@@ -49,23 +70,35 @@ export function SettingsScreen({
 
     let isMounted = true;
 
-    async function refreshLibraryBooks() {
+    async function refreshProfileBooks() {
       setLibraryBooksError(null);
+      setBookArticlesError(null);
 
-      const { libraryBooks: nextLibraryBooks, errorMessage } = await loadLibraryBooks(userId);
+      const {
+        articles,
+        articlesErrorMessage,
+        libraryBooks: nextLibraryBooks,
+        libraryBooksErrorMessage,
+      } = await loadProfileBookContent(userId);
 
       if (!isMounted) {
         return;
       }
 
-      if (errorMessage) {
-        setLibraryBooksError(errorMessage);
+      if (libraryBooksErrorMessage) {
+        setLibraryBooksError(libraryBooksErrorMessage);
       } else {
         setLibraryBooks(nextLibraryBooks);
       }
+
+      if (articlesErrorMessage) {
+        setBookArticlesError(articlesErrorMessage);
+      } else {
+        setBookArticles(articles);
+      }
     }
 
-    refreshLibraryBooks();
+    refreshProfileBooks();
 
     return () => {
       isMounted = false;
@@ -112,8 +145,33 @@ export function SettingsScreen({
         onChangeActiveBook={onChangeActiveBook}
       />
       <TopBooksCard showEmptySlotsWhenEmpty topBooks={topBooks} onPress={onEditTopBooks} />
+      <BookArticlesCard
+        actionLabel={bookArticles.top.length > 0 ? 'Edit' : 'Add'}
+        articles={bookArticles.top}
+        emptyText="Write about a top book"
+        onActionPress={() => onManageArticles('top')}
+        onArticlePress={onOpenArticle}
+        title="Top Book Articles"
+      />
       <LibraryCard libraryBooks={libraryBooks} onPress={onEditLibrary} />
+      <BookArticlesCard
+        actionLabel={bookArticles.library.length > 0 ? 'Edit' : 'Add'}
+        articles={bookArticles.library}
+        emptyText="Write about a library book"
+        onActionPress={() => onManageArticles('library')}
+        onArticlePress={onOpenArticle}
+        title="Library Articles"
+      />
+      {bookArticles.archive.length > 0 ? (
+        <BookArticlesCard
+          articles={bookArticles.archive}
+          emptyText="No archived articles"
+          onArticlePress={onOpenArticle}
+          title="Archived Articles"
+        />
+      ) : null}
       {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
+      {bookArticlesError ? <Text style={styles.errorText}>{bookArticlesError}</Text> : null}
 
       <View style={styles.actions}>
         <Pressable onPress={onSignOut} style={styles.secondaryButton}>

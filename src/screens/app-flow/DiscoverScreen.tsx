@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   SectionList,
   Text,
   TextInput,
@@ -14,21 +15,27 @@ import {
 
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
+import { BookArticlesCard } from '@/src/components/BookArticlesCard';
 import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { loadLibraryBooks } from '@/src/lib/libraryBooks';
+import {
+  emptyClassifiedBookArticles,
+  loadProfileBookContent,
+} from '@/src/lib/bookArticles';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import {
+  ActiveBookStatus,
   Book,
+  BookArticle,
+  ClassifiedBookArticles,
   DiscoverableReader,
   DiscoverableReaderRow,
+  LibraryBook,
   Profile,
   TopBook,
-  LibraryBook,
-  ActiveBookStatus,
 } from '@/src/types/domain';
 
 type DiscoverScreenProps = {
@@ -224,6 +231,7 @@ type ProfileDetailScreenProps = {
   activeBookStatus: ActiveBookStatus | null;
   contextLabel?: string;
   currentUserId: string;
+  onOpenArticle?: (article: BookArticle) => void;
   profile: Profile;
   showRequestAction?: boolean;
 };
@@ -234,8 +242,9 @@ export function ProfileDetailScreen({
   activeBook,
   activeBookNote,
   activeBookStatus,
-  contextLabel = 'Shared active book',
+  contextLabel = 'Now reading',
   currentUserId,
+  onOpenArticle,
   profile,
   showRequestAction = true,
 }: ProfileDetailScreenProps) {
@@ -245,6 +254,10 @@ export function ProfileDetailScreen({
   const [isRequestModalVisible, setIsRequestModalVisible] = useState(false);
   const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
   const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
+  const [bookArticles, setBookArticles] = useState<ClassifiedBookArticles>(
+    emptyClassifiedBookArticles,
+  );
+  const [bookArticlesError, setBookArticlesError] = useState<string | null>(null);
   const [profileActionState, setProfileActionState] = useState<ProfileActionState>(
     showRequestAction ? 'checking' : 'can-send',
   );
@@ -255,23 +268,35 @@ export function ProfileDetailScreen({
   useEffect(() => {
     let isMounted = true;
 
-    async function refreshLibraryBooks() {
+    async function refreshProfileBooks() {
       setLibraryBooksError(null);
+      setBookArticlesError(null);
 
-      const { libraryBooks: nextLibraryBooks, errorMessage } = await loadLibraryBooks(profile.id);
+      const {
+        articles,
+        articlesErrorMessage,
+        libraryBooks: nextLibraryBooks,
+        libraryBooksErrorMessage,
+      } = await loadProfileBookContent(profile.id);
 
       if (!isMounted) {
         return;
       }
 
-      if (errorMessage) {
-        setLibraryBooksError(errorMessage);
+      if (libraryBooksErrorMessage) {
+        setLibraryBooksError(libraryBooksErrorMessage);
       } else {
         setLibraryBooks(nextLibraryBooks);
       }
+
+      if (articlesErrorMessage) {
+        setBookArticlesError(articlesErrorMessage);
+      } else {
+        setBookArticles(articles);
+      }
     }
 
-    refreshLibraryBooks();
+    refreshProfileBooks();
 
     return () => {
       isMounted = false;
@@ -387,7 +412,10 @@ export function ProfileDetailScreen({
   }
 
   return (
-    <View style={styles.insetContentWithTopSpacing}>
+    <ScrollView
+      contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+      keyboardShouldPersistTaps="handled"
+      style={styles.shellBody}>
       <View style={styles.profileHero}>
         <ProfileAvatar profile={profile} size="large" />
         <Text style={styles.profileName}>
@@ -402,18 +430,34 @@ export function ProfileDetailScreen({
       </View>
 
       {activeBook ? (
-        <View style={styles.activeBookCard}>
-          <Text style={styles.cardLabel}>{contextLabel}</Text>
-          <Text style={styles.cardTitle}>{activeBook.title}</Text>
-          <Text style={styles.cardMeta}>{activeBook.author}</Text>
-          {activeBookStatus ? <ActiveBookStatusPill status={activeBookStatus} /> : null}
-          {activeBookNote ? <Text style={styles.readerBio}>{activeBookNote}</Text> : null}
-        </View>
+        <ActiveBookCard
+          activeBook={activeBook}
+          activeBookNote={activeBookNote}
+          activeBookStatus={activeBookStatus}
+          label={contextLabel}
+        />
       ) : null}
 
       {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
+      {bookArticles.top.length > 0 && onOpenArticle ? (
+        <BookArticlesCard
+          articles={bookArticles.top}
+          emptyText="No top book articles"
+          onArticlePress={onOpenArticle}
+          title="Top Book Articles"
+        />
+      ) : null}
       {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
+      {bookArticles.library.length > 0 && onOpenArticle ? (
+        <BookArticlesCard
+          articles={bookArticles.library}
+          emptyText="No library articles"
+          onArticlePress={onOpenArticle}
+          title="Library Articles"
+        />
+      ) : null}
       {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
+      {bookArticlesError ? <Text style={styles.errorText}>{bookArticlesError}</Text> : null}
 
       {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
       {showRequestAction && profileActionState === 'checking' ? (
@@ -501,6 +545,6 @@ export function ProfileDetailScreen({
           </View>
         </KeyboardAvoidingView>
       </Modal>
-    </View>
+    </ScrollView>
   );
 }
