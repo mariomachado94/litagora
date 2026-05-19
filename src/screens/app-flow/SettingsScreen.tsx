@@ -1,19 +1,19 @@
-import { useIsFocused } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useIsFocused } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { ActiveBookCard } from '@/src/components/ActiveBookCard';
-import { BookArticlesCard } from '@/src/components/BookArticlesCard';
-import { LibraryCard } from '@/src/components/LibraryCard';
-import { ProfileAvatar } from '@/src/components/ProfileAvatar';
-import { TopBooksCard } from '@/src/components/TopBooksCard';
+import { ActiveBookCard } from "@/src/components/ActiveBookCard";
+import { BookArticlesCard } from "@/src/components/BookArticlesCard";
+import { LibraryCard } from "@/src/components/LibraryCard";
+import { ProfileAvatar } from "@/src/components/ProfileAvatar";
+import { TopBooksCard } from "@/src/components/TopBooksCard";
 import {
   emptyClassifiedBookArticles,
   loadProfileBookContent,
-} from '@/src/lib/bookArticles';
-import { styles } from '@/src/styles/appStyles';
-import { palette } from '@/src/theme/palette';
+} from "@/src/lib/bookArticles";
+import { styles } from "@/src/styles/appStyles";
+import { palette } from "@/src/theme/palette";
 import {
   ActiveBookProfile,
   Book,
@@ -23,7 +23,7 @@ import {
   LibraryBook,
   Profile,
   TopBook,
-} from '@/src/types/domain';
+} from "@/src/types/domain";
 
 type SettingsScreenProps = {
   activeBookProfile: ActiveBookProfile & { books: Book };
@@ -31,7 +31,7 @@ type SettingsScreenProps = {
   onEditLibrary: () => void;
   onEditProfile: () => void;
   onEditTopBooks: () => void;
-  onManageArticles: (section: Exclude<BookArticleSection, 'archive'>) => void;
+  onManageArticles: (section: Exclude<BookArticleSection, "archive">) => void;
   onOpenArticle: (article: BookArticle) => void;
   onSignOut: () => void;
   profile: Profile;
@@ -54,14 +54,19 @@ export function SettingsScreen({
   const [bookArticles, setBookArticles] = useState<ClassifiedBookArticles>(
     emptyClassifiedBookArticles,
   );
-  const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
-  const [bookArticlesError, setBookArticlesError] = useState<string | null>(null);
+  const [libraryBooksError, setLibraryBooksError] = useState<string | null>(
+    null,
+  );
+  const [bookArticlesError, setBookArticlesError] = useState<string | null>(
+    null,
+  );
   const isFocused = useIsFocused();
   const topBooks = libraryBooks.filter(
-    (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
+    (libraryBook): libraryBook is TopBook =>
+      libraryBook.top_shelf_position !== null,
   );
   const locationEnabled = profile.location_enabled ?? false;
-  const locationSummary = profile.location_label ?? 'Location name unavailable';
+  const locationSummary = profile.location_label ?? "Location name unavailable";
 
   useEffect(() => {
     if (!isFocused) {
@@ -109,18 +114,22 @@ export function SettingsScreen({
     <ScrollView
       contentContainerStyle={styles.insetScrollContentWithTopSpacing}
       keyboardShouldPersistTaps="handled"
-      style={styles.shellBody}>
+      style={styles.shellBody}
+    >
       <View style={styles.profileHero}>
         <View style={styles.profileHeroHeader}>
           <View style={styles.profileHeroHeaderSpacer} />
           <ProfileAvatar profile={profile} size="large" />
-          <Pressable onPress={onEditProfile} style={styles.activeBookChangeButton}>
+          <Pressable
+            onPress={onEditProfile}
+            style={styles.activeBookChangeButton}
+          >
             <Text style={styles.activeBookChangeButtonText}>Edit</Text>
           </Pressable>
         </View>
         <Text style={styles.profileName}>
           {profile.display_name}
-          {profile.age ? `, ${profile.age}` : ''}
+          {profile.age ? `, ${profile.age}` : ""}
         </Text>
         {profile.bio ? (
           <Text style={styles.profileBio}>{profile.bio}</Text>
@@ -129,7 +138,11 @@ export function SettingsScreen({
         )}
         {locationEnabled ? (
           <View style={styles.profileLocationPanel}>
-            <Ionicons color={palette.accentDark} name="location-outline" size={17} />
+            <Ionicons
+              color={palette.accentDark}
+              name="location-outline"
+              size={17}
+            />
             <Text style={styles.profileLocationTitle}>{locationSummary}</Text>
             <Text style={styles.profileLocationMeta}>
               Discovery radius: {profile.radius_km ?? 25} km
@@ -144,21 +157,25 @@ export function SettingsScreen({
         activeBookStatus={activeBookProfile.active_book_status}
         onChangeActiveBook={onChangeActiveBook}
       />
-      <TopBooksCard showEmptySlotsWhenEmpty topBooks={topBooks} onPress={onEditTopBooks} />
+      <TopBooksCard
+        showEmptySlotsWhenEmpty
+        topBooks={topBooks}
+        onPress={onEditTopBooks}
+      />
       <BookArticlesCard
-        actionLabel={bookArticles.top.length > 0 ? 'Edit' : 'Add'}
+        actionLabel={bookArticles.top.length > 0 ? "Edit" : "Add"}
         articles={bookArticles.top}
-        emptyText="Write about a top book"
-        onActionPress={() => onManageArticles('top')}
+        emptyText="Write about a book on your top book shelf"
+        onActionPress={() => onManageArticles("top")}
         onArticlePress={onOpenArticle}
         title="Top Book Articles"
       />
       <LibraryCard libraryBooks={libraryBooks} onPress={onEditLibrary} />
       <BookArticlesCard
-        actionLabel={bookArticles.library.length > 0 ? 'Edit' : 'Add'}
+        actionLabel={bookArticles.library.length > 0 ? "Edit" : "Add"}
         articles={bookArticles.library}
-        emptyText="Write about a library book"
-        onActionPress={() => onManageArticles('library')}
+        emptyText="Write about a book in your library"
+        onActionPress={() => onManageArticles("library")}
         onArticlePress={onOpenArticle}
         title="Library Articles"
       />
@@ -170,8 +187,12 @@ export function SettingsScreen({
           title="Archived Articles"
         />
       ) : null}
-      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
-      {bookArticlesError ? <Text style={styles.errorText}>{bookArticlesError}</Text> : null}
+      {libraryBooksError ? (
+        <Text style={styles.errorText}>{libraryBooksError}</Text>
+      ) : null}
+      {bookArticlesError ? (
+        <Text style={styles.errorText}>{bookArticlesError}</Text>
+      ) : null}
 
       <View style={styles.actions}>
         <Pressable onPress={onSignOut} style={styles.secondaryButton}>

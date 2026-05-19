@@ -554,7 +554,7 @@ export const styles = StyleSheet.create({
   libraryTopShelfRow: {
     flexDirection: 'row',
     gap: 8,
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
   },
   libraryTopShelfDivider: {
     backgroundColor: palette.line,
@@ -567,7 +567,7 @@ export const styles = StyleSheet.create({
   libraryStandardRow: {
     flexDirection: 'row',
     gap: 8,
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
   },
   topBookShelfCoverFrame: {
     alignItems: 'center',

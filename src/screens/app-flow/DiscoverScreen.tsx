@@ -44,6 +44,7 @@ type DiscoverScreenProps = {
   activeBookStatus: ActiveBookStatus;
   onChangeActiveBook: () => void;
   onOpenProfile: (reader: DiscoverableReader & { profiles: Profile }) => void;
+  refreshKey: number;
   userId: string;
 };
 
@@ -53,6 +54,7 @@ export function DiscoverScreen({
   activeBookStatus,
   onChangeActiveBook,
   onOpenProfile,
+  refreshKey,
   userId,
 }: DiscoverScreenProps) {
   const [readers, setReaders] = useState<DiscoverableReader[]>([]);
@@ -93,6 +95,7 @@ export function DiscoverScreen({
 
     async function loadReaders() {
       if (!supabase) {
+        setIsLoadingReaders(false);
         return;
       }
 
@@ -138,7 +141,7 @@ export function DiscoverScreen({
     return () => {
       loadSequenceRef.current += 1;
     };
-  }, [activeBook.id, userId, isFocused]);
+  }, [activeBook.id, refreshKey, userId, isFocused]);
 
   return (
     <View style={[styles.insetContentWithTopSpacing, styles.shellBody]}>
@@ -429,36 +432,6 @@ export function ProfileDetailScreen({
         )}
       </View>
 
-      {activeBook ? (
-        <ActiveBookCard
-          activeBook={activeBook}
-          activeBookNote={activeBookNote}
-          activeBookStatus={activeBookStatus}
-          label={contextLabel}
-        />
-      ) : null}
-
-      {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
-      {bookArticles.top.length > 0 && onOpenArticle ? (
-        <BookArticlesCard
-          articles={bookArticles.top}
-          emptyText="No top book articles"
-          onArticlePress={onOpenArticle}
-          title="Top Book Articles"
-        />
-      ) : null}
-      {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
-      {bookArticles.library.length > 0 && onOpenArticle ? (
-        <BookArticlesCard
-          articles={bookArticles.library}
-          emptyText="No library articles"
-          onArticlePress={onOpenArticle}
-          title="Library Articles"
-        />
-      ) : null}
-      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
-      {bookArticlesError ? <Text style={styles.errorText}>{bookArticlesError}</Text> : null}
-
       {showRequestAction && requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
       {showRequestAction && profileActionState === 'checking' ? (
         <View style={[styles.connectionStatusLabel, styles.disabled]}>
@@ -490,6 +463,36 @@ export function ProfileDetailScreen({
           </View>
         </Pressable>
       ) : null}
+
+      {activeBook ? (
+        <ActiveBookCard
+          activeBook={activeBook}
+          activeBookNote={activeBookNote}
+          activeBookStatus={activeBookStatus}
+          label={contextLabel}
+        />
+      ) : null}
+
+      {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
+      {bookArticles.top.length > 0 && onOpenArticle ? (
+        <BookArticlesCard
+          articles={bookArticles.top}
+          emptyText="No top book articles"
+          onArticlePress={onOpenArticle}
+          title="Top Book Articles"
+        />
+      ) : null}
+      {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
+      {bookArticles.library.length > 0 && onOpenArticle ? (
+        <BookArticlesCard
+          articles={bookArticles.library}
+          emptyText="No library articles"
+          onArticlePress={onOpenArticle}
+          title="Library Articles"
+        />
+      ) : null}
+      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
+      {bookArticlesError ? <Text style={styles.errorText}>{bookArticlesError}</Text> : null}
 
       <Modal
         animationType="fade"

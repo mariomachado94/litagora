@@ -99,6 +99,7 @@ export function MainAppScreen({
   const activeBook = activeBookProfile.books;
   const [activeTab, setActiveTab] = useState<'Profile' | 'Discover' | 'Chats'>('Discover');
   const [currentProfile, setCurrentProfile] = useState(profile);
+  const [discoverRefreshKey, setDiscoverRefreshKey] = useState(0);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
 
   useEffect(() => {
@@ -233,6 +234,10 @@ export function MainAppScreen({
               <Tab.Screen
                 listeners={{
                   focus: () => setActiveTab('Discover'),
+                  tabPress: () => {
+                    setActiveTab('Discover');
+                    setDiscoverRefreshKey((currentKey) => currentKey + 1);
+                  },
                 }}
                 name="Discover">
                 {() => (
@@ -249,6 +254,7 @@ export function MainAppScreen({
                         profile: nextReader.profiles,
                       })
                     }
+                    refreshKey={discoverRefreshKey}
                     userId={userId}
                   />
                 )}
