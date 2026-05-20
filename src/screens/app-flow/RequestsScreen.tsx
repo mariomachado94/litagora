@@ -15,6 +15,7 @@ type RequestsScreenProps = {
   currentUserId: string;
   onOpenRequest: (request: ConnectionRequest) => void;
   onPendingCountChange?: (count: number) => void;
+  refreshKey: number;
 };
 
 async function acceptConnectionRequest(request: ConnectionRequest) {
@@ -63,6 +64,7 @@ export function RequestsScreen({
   currentUserId,
   onOpenRequest,
   onPendingCountChange,
+  refreshKey,
 }: RequestsScreenProps) {
   const [requests, setRequests] = useState<ConnectionRequest[]>([]);
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
@@ -145,7 +147,7 @@ export function RequestsScreen({
     return () => {
       isMounted = false;
     };
-  }, [currentUserId, isFocused, onPendingCountChange]);
+  }, [currentUserId, isFocused, onPendingCountChange, refreshKey]);
 
   async function acceptRequest(request: ConnectionRequest) {
     if (!supabase) {
@@ -164,11 +166,10 @@ export function RequestsScreen({
       return;
     }
 
-    setRequests((currentRequests) => {
-      const nextRequests = currentRequests.filter((currentRequest) => currentRequest.id !== request.id);
-      onPendingCountChange?.(nextRequests.length);
-      return nextRequests;
-    });
+    setRequests((currentRequests) =>
+      currentRequests.filter((currentRequest) => currentRequest.id !== request.id),
+    );
+    onPendingCountChange?.(Math.max(0, requests.length - 1));
   }
 
   async function rejectRequest(request: ConnectionRequest) {
@@ -188,11 +189,10 @@ export function RequestsScreen({
       return;
     }
 
-    setRequests((currentRequests) => {
-      const nextRequests = currentRequests.filter((currentRequest) => currentRequest.id !== request.id);
-      onPendingCountChange?.(nextRequests.length);
-      return nextRequests;
-    });
+    setRequests((currentRequests) =>
+      currentRequests.filter((currentRequest) => currentRequest.id !== request.id),
+    );
+    onPendingCountChange?.(Math.max(0, requests.length - 1));
   }
 
   return (
@@ -233,7 +233,7 @@ export function RequestsScreen({
                       {profile?.age ? `, ${profile.age}` : ''}
                     </Text>
                     <Text style={styles.readerBio}>
-                      Wants to connect about {request.books?.title ?? 'your active book'}
+                      Wants to connect on {request.books?.title ?? 'your active book'}
                     </Text>
                   </View>
                 </Pressable>

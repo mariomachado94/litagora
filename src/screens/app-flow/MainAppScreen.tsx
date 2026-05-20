@@ -101,6 +101,7 @@ export function MainAppScreen({
   const [currentProfile, setCurrentProfile] = useState(profile);
   const [discoverRefreshKey, setDiscoverRefreshKey] = useState(0);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
+  const [requestRefreshKey, setRequestRefreshKey] = useState(0);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [chatRefreshKey, setChatRefreshKey] = useState(0);
 
@@ -108,33 +109,53 @@ export function MainAppScreen({
     setCurrentProfile(profile);
   }, [profile]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadPendingRequestCount() {
-      if (!supabase) {
-        return;
-      }
-
-      const { count } = await supabase
-        .from('connection_requests')
-        .select('id', { count: 'exact', head: true })
-        .eq('to_user_id', userId)
-        .eq('status', 'pending');
-
-      if (!isMounted) {
-        return;
-      }
-
-      setPendingRequestCount(count ?? 0);
+  const loadPendingRequestCount = useCallback(async () => {
+    if (!supabase) {
+      return;
     }
 
-    loadPendingRequestCount();
+    const { count } = await supabase
+      .from('connection_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('to_user_id', userId)
+      .eq('status', 'pending');
+
+    setPendingRequestCount(count ?? 0);
+  }, [userId]);
+
+  useEffect(() => {
+    void loadPendingRequestCount();
+  }, [loadPendingRequestCount]);
+
+  const refreshRequestState = useCallback(() => {
+    void loadPendingRequestCount();
+    setRequestRefreshKey((currentKey) => currentKey + 1);
+  }, [loadPendingRequestCount]);
+
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+
+    const supabaseClient = supabase;
+    const channel = supabaseClient
+      .channel(`main-incoming-requests:${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'connection_requests',
+          filter: `to_user_id=eq.${userId}`,
+        },
+        refreshRequestState,
+      )
+      .subscribe();
 
     return () => {
-      isMounted = false;
+      void supabaseClient.removeChannel(channel);
     };
-  }, [userId]);
+  }, [refreshRequestState, userId]);
 
   const loadUnreadChatCount = useCallback(async () => {
     if (!supabase) {
@@ -249,7 +270,10 @@ export function MainAppScreen({
               })}>
               <Tab.Screen
                 listeners={{
-                  focus: () => setActiveTab('Profile'),
+                  focus: () => {
+                    setActiveTab('Profile');
+                    refreshRequestState();
+                  },
                 }}
                 name="Profile">
                 {() => (
@@ -279,10 +303,14 @@ export function MainAppScreen({
               </Tab.Screen>
               <Tab.Screen
                 listeners={{
-                  focus: () => setActiveTab('Discover'),
+                  focus: () => {
+                    setActiveTab('Discover');
+                    refreshRequestState();
+                  },
                   tabPress: () => {
                     setActiveTab('Discover');
                     setDiscoverRefreshKey((currentKey) => currentKey + 1);
+                    refreshRequestState();
                   },
                 }}
                 name="Discover">
@@ -307,7 +335,10 @@ export function MainAppScreen({
               </Tab.Screen>
               <Tab.Screen
                 listeners={{
-                  focus: () => setActiveTab('Chats'),
+                  focus: () => {
+                    setActiveTab('Chats');
+                    refreshRequestState();
+                  },
                 }}
                 name="Chats">
                 {() => (
@@ -329,6 +360,7 @@ export function MainAppScreen({
               currentUserId={userId}
               onOpenRequest={(request) => navigation.navigate('RequestDetail', { request })}
               onPendingCountChange={setPendingRequestCount}
+              refreshKey={requestRefreshKey}
             />
           )}
         </Stack.Screen>
