@@ -11,6 +11,10 @@ import {
 } from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
+import {
+  deactivateCurrentDevicePushToken,
+  registerPushTokenForUser,
+} from '@/src/lib/notifications';
 import { supabase } from '@/src/lib/supabase';
 import { ActiveBookSelectionScreen } from '@/src/screens/app-flow/ActiveBookSelectionScreen';
 import { MainAppScreen } from '@/src/screens/app-flow/MainAppScreen';
@@ -245,8 +249,17 @@ export function SignedInScreen({ session }: { session: Session }) {
   }, [session.user.id]);
 
   async function signOut() {
+    await deactivateCurrentDevicePushToken(session.user.id);
     await supabase?.auth.signOut();
   }
+
+  useEffect(() => {
+    if (!profile) {
+      return;
+    }
+
+    void registerPushTokenForUser(session.user.id);
+  }, [profile, session.user.id]);
 
   if (isLoadingProfile) {
     return (

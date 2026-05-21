@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useState } from 'react';
+import * as Notifications from 'expo-notifications';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { Screen } from '@/src/components/Screen';
+import { canUsePushNotificationsRuntime } from '@/src/lib/notifications';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -17,11 +19,12 @@ import {
   ConnectionRequest,
   Match,
   Profile,
+  ChatListRow,
 } from '@/src/types/domain';
 
 import { ActiveBookChangeScreen } from './ActiveBookSelectionScreen';
 import { ArticleEditorScreen, ArticlePickerScreen } from './BookArticleScreens';
-import { ChatsScreen, ChatThreadScreen } from './ChatsScreen';
+import { ChatsScreen, ChatThreadScreen, toChatMatch } from './ChatsScreen';
 import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
 import { LibraryEditScreen } from './LibraryScreen';
 import { RequestDetailScreen, RequestsScreen } from './RequestsScreen';
@@ -63,6 +66,92 @@ type AppStackParamList = {
 
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 const Stack = createNativeStackNavigator<AppStackParamList>();
+
+type NotificationNavigation = {
+  navigate: (screen: keyof AppStackParamList, params?: AppStackParamList[keyof AppStackParamList]) => void;
+};
+
+type PushNotificationData = {
+  type?: unknown;
+  matchId?: unknown;
+  requestId?: unknown;
+};
+
+async function loadMatchFromNotification(matchId: string) {
+  if (!supabase) {
+    return null;
+  }
+
+  const { data, error } = await supabase.rpc('list_user_chats');
+
+  if (error) {
+    return null;
+  }
+
+  const matches = ((data ?? []) as ChatListRow[]).map(toChatMatch);
+  return matches.find((match) => match.id === matchId) ?? null;
+}
+
+function NotificationResponseHandler({
+  navigation,
+}: {
+  navigation: NotificationNavigation;
+}) {
+  const handledResponseIdRef = useRef<string | null>(null);
+
+  const handleNotificationResponse = useCallback(
+    async (response: Notifications.NotificationResponse | null) => {
+      if (!response) {
+        return;
+      }
+
+      const responseId = response.notification.request.identifier;
+
+      if (handledResponseIdRef.current === responseId) {
+        return;
+      }
+
+      handledResponseIdRef.current = responseId;
+
+      const data = response.notification.request.content.data as PushNotificationData;
+
+      if (data.type === 'connection_request.created') {
+        navigation.navigate('Requests');
+        return;
+      }
+
+      if (data.type === 'message.created' && typeof data.matchId === 'string') {
+        const match = await loadMatchFromNotification(data.matchId);
+
+        if (match) {
+          navigation.navigate('ChatThread', { match });
+          return;
+        }
+
+        navigation.navigate('MainTabs');
+      }
+    },
+    [navigation],
+  );
+
+  useEffect(() => {
+    if (!canUsePushNotificationsRuntime()) {
+      return;
+    }
+
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      void handleNotificationResponse(response);
+    });
+
+    void Notifications.getLastNotificationResponseAsync().then(handleNotificationResponse);
+
+    return () => {
+      subscription.remove();
+    };
+  }, [handleNotificationResponse]);
+
+  return null;
+}
 
 function ChatHeaderTitle({
   onPress,
@@ -231,7 +320,9 @@ export function MainAppScreen({
             title: activeTab,
           })}>
           {({ navigation }) => (
-            <Tab.Navigator
+            <>
+              <NotificationResponseHandler navigation={navigation} />
+              <Tab.Navigator
               initialRouteName="Discover"
               screenOptions={({ route }) => ({
                 animation: 'shift',
@@ -350,7 +441,8 @@ export function MainAppScreen({
                   />
                 )}
               </Tab.Screen>
-            </Tab.Navigator>
+              </Tab.Navigator>
+            </>
           )}
         </Stack.Screen>
 

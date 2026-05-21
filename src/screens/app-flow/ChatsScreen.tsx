@@ -27,7 +27,7 @@ type ChatsScreenProps = {
   refreshKey: number;
 };
 
-function toChatMatch(row: ChatListRow): ChatListMatch {
+export function toChatMatch(row: ChatListRow): ChatListMatch {
   return {
     id: row.id,
     user_a_id: row.user_a_id,
