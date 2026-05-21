@@ -206,6 +206,18 @@ type ArticleEditorScreenProps = {
   onDone: () => void;
 };
 
+type ArticleEditorSelection = {
+  end: number;
+  start: number;
+};
+
+type ArticleEditorHistoryEntry = {
+  bodyMarkdown: string;
+  selection: ArticleEditorSelection;
+};
+
+const articleEditorHistoryLimit = 100;
+
 export function ArticleEditorScreen({
   article,
   book,
@@ -220,11 +232,15 @@ export function ArticleEditorScreen({
   const inputLayoutYRef = useRef(0);
   const inputScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bodyMarkdown, setBodyMarkdown] = useState(article?.body_markdown ?? '');
-  const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [selection, setSelection] = useState<ArticleEditorSelection>({ start: 0, end: 0 });
+  const [undoStack, setUndoStack] = useState<ArticleEditorHistoryEntry[]>([]);
+  const [redoStack, setRedoStack] = useState<ArticleEditorHistoryEntry[]>([]);
   const [isEditorSessionActive, setIsEditorSessionActive] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const canUndo = undoStack.length > 0;
+  const canRedo = redoStack.length > 0;
 
   useEffect(
     () => () => {
@@ -235,6 +251,82 @@ export function ArticleEditorScreen({
     [],
   );
 
+  function isSameHistoryEntry(first: ArticleEditorHistoryEntry, second: ArticleEditorHistoryEntry) {
+    return (
+      first.bodyMarkdown === second.bodyMarkdown &&
+      first.selection.start === second.selection.start &&
+      first.selection.end === second.selection.end
+    );
+  }
+
+  function rememberEditorState() {
+    const currentEntry = { bodyMarkdown, selection };
+
+    setUndoStack((currentUndoStack) => {
+      const lastEntry = currentUndoStack[currentUndoStack.length - 1];
+
+      if (lastEntry && isSameHistoryEntry(lastEntry, currentEntry)) {
+        return currentUndoStack;
+      }
+
+      const nextUndoStack = [...currentUndoStack, currentEntry];
+
+      return nextUndoStack.length > articleEditorHistoryLimit
+        ? nextUndoStack.slice(nextUndoStack.length - articleEditorHistoryLimit)
+        : nextUndoStack;
+    });
+    setRedoStack([]);
+  }
+
+  function restoreEditorState(entry: ArticleEditorHistoryEntry) {
+    setBodyMarkdown(entry.bodyMarkdown);
+    setSelection(entry.selection);
+    setErrorMessage(null);
+  }
+
+  function undoEditorChange() {
+    const previousEntry = undoStack[undoStack.length - 1];
+
+    if (!previousEntry) {
+      return;
+    }
+
+    setUndoStack(undoStack.slice(0, -1));
+    setRedoStack([
+      { bodyMarkdown, selection },
+      ...redoStack.slice(0, articleEditorHistoryLimit - 1),
+    ]);
+    restoreEditorState(previousEntry);
+  }
+
+  function redoEditorChange() {
+    const nextEntry = redoStack[0];
+
+    if (!nextEntry) {
+      return;
+    }
+
+    const nextUndoStack = [...undoStack, { bodyMarkdown, selection }];
+
+    setUndoStack(
+      nextUndoStack.length > articleEditorHistoryLimit
+        ? nextUndoStack.slice(nextUndoStack.length - articleEditorHistoryLimit)
+        : nextUndoStack,
+    );
+    setRedoStack(redoStack.slice(1));
+    restoreEditorState(nextEntry);
+  }
+
+  function updateBodyMarkdown(value: string) {
+    if (value === bodyMarkdown) {
+      return;
+    }
+
+    rememberEditorState();
+    setBodyMarkdown(value);
+    setErrorMessage(null);
+  }
+
   function insertMarkdown(before: string, after = '', placeholder = '') {
     const selectedText = bodyMarkdown.slice(selection.start, selection.end);
     const replacement = `${before}${selectedText || placeholder}${after}`;
@@ -242,6 +334,7 @@ export function ArticleEditorScreen({
       bodyMarkdown.slice(0, selection.start) + replacement + bodyMarkdown.slice(selection.end);
     const nextCursor = selection.start + replacement.length;
 
+    rememberEditorState();
     setBodyMarkdown(nextBody);
     setSelection({ start: nextCursor, end: nextCursor });
   }
@@ -252,6 +345,7 @@ export function ArticleEditorScreen({
       bodyMarkdown.slice(0, selection.start) + insertion + bodyMarkdown.slice(selection.end);
     const nextCursor = selection.start + insertion.length;
 
+    rememberEditorState();
     setBodyMarkdown(nextBody);
     setSelection({ start: nextCursor, end: nextCursor });
   }
@@ -378,10 +472,7 @@ export function ArticleEditorScreen({
         }}>
           <TextInput
             multiline
-            onChangeText={(value) => {
-              setBodyMarkdown(value);
-              setErrorMessage(null);
-            }}
+            onChangeText={updateBodyMarkdown}
             onFocus={startEditorSession}
             onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
             placeholder="Write your article..."
@@ -398,17 +489,8 @@ export function ArticleEditorScreen({
 
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
-        <View style={styles.actions}>
-          <Pressable
-            disabled={isSaving || isDeleting}
-            onPress={saveArticle}
-            style={[styles.button, (isSaving || isDeleting) && styles.disabled]}>
-            <View style={styles.buttonContent}>
-              {isSaving ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-              <Text style={styles.buttonText}>Save article</Text>
-            </View>
-          </Pressable>
-          {article ? (
+        {article ? (
+          <View style={styles.actions}>
             <Pressable
               disabled={isSaving || isDeleting}
               onPress={confirmDeleteArticle}
@@ -418,53 +500,100 @@ export function ArticleEditorScreen({
                 <Text style={styles.destructiveButtonText}>Delete article</Text>
               </View>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </ScrollView>
       <View style={styles.articleToolbar}>
-        <Pressable
-          disabled={!isEditorSessionActive}
-          onPress={() => insertLine('# ')}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Text style={styles.articleToolbarButtonText}>H1</Text>
-        </Pressable>
-        <Pressable
-          disabled={!isEditorSessionActive}
-          onPress={() => insertLine('## ')}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Text style={styles.articleToolbarButtonText}>H2</Text>
-        </Pressable>
-        <Pressable
-          disabled={!isEditorSessionActive}
-          onPress={() => insertMarkdown('**', '**', 'bold text')}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Text style={styles.articleToolbarButtonText}>B</Text>
-        </Pressable>
-        <Pressable
-          disabled={!isEditorSessionActive}
-          onPress={() => insertMarkdown('*', '*', 'italic text')}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Text style={styles.articleToolbarButtonText}>I</Text>
-        </Pressable>
-        <Pressable
-          disabled={!isEditorSessionActive}
-          onPress={() => insertLine('- ')}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Text style={styles.articleToolbarButtonText}>•</Text>
-        </Pressable>
-        <Pressable
-          disabled={!isEditorSessionActive}
-          onPress={() => insertLine('> ')}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Text style={styles.articleToolbarButtonText}>“”</Text>
-        </Pressable>
-        <Pressable
-          accessibilityLabel="Dismiss keyboard"
-          disabled={!isEditorSessionActive}
-          onPress={dismissEditorKeyboard}
-          style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-          <Ionicons color={palette.accentDark} name="chevron-down" size={18} />
-        </Pressable>
+        <ScrollView
+          contentContainerStyle={styles.articleToolbarEditControls}
+          horizontal
+          keyboardShouldPersistTaps="handled"
+          showsHorizontalScrollIndicator={false}
+          style={styles.articleToolbarEditScroll}>
+          <Pressable
+            accessibilityLabel="Undo article edit"
+            disabled={!isEditorSessionActive || !canUndo}
+            onPress={undoEditorChange}
+            style={[
+              styles.articleToolbarButton,
+              (!isEditorSessionActive || !canUndo) && styles.disabled,
+            ]}>
+            <Ionicons color={palette.accentDark} name="arrow-undo" size={18} />
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Redo article edit"
+            disabled={!isEditorSessionActive || !canRedo}
+            onPress={redoEditorChange}
+            style={[
+              styles.articleToolbarButton,
+              (!isEditorSessionActive || !canRedo) && styles.disabled,
+            ]}>
+            <Ionicons color={palette.accentDark} name="arrow-redo" size={18} />
+          </Pressable>
+          <Pressable
+            disabled={!isEditorSessionActive}
+            onPress={() => insertLine('# ')}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Text style={styles.articleToolbarButtonText}>H1</Text>
+          </Pressable>
+          <Pressable
+            disabled={!isEditorSessionActive}
+            onPress={() => insertLine('## ')}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Text style={styles.articleToolbarButtonText}>H2</Text>
+          </Pressable>
+          <Pressable
+            disabled={!isEditorSessionActive}
+            onPress={() => insertMarkdown('**', '**', 'bold text')}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Text style={styles.articleToolbarButtonText}>B</Text>
+          </Pressable>
+          <Pressable
+            disabled={!isEditorSessionActive}
+            onPress={() => insertMarkdown('*', '*', 'italic text')}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Text style={styles.articleToolbarButtonText}>I</Text>
+          </Pressable>
+          <Pressable
+            disabled={!isEditorSessionActive}
+            onPress={() => insertLine('- ')}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Text style={styles.articleToolbarButtonText}>•</Text>
+          </Pressable>
+          <Pressable
+            disabled={!isEditorSessionActive}
+            onPress={() => insertLine('> ')}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Text style={styles.articleToolbarButtonText}>“”</Text>
+          </Pressable>
+        </ScrollView>
+        <View style={styles.articleToolbarTrailingActions}>
+          <Pressable
+            accessibilityLabel="Save article"
+            disabled={isSaving || isDeleting}
+            onPress={saveArticle}
+            style={[
+              styles.articleToolbarButton,
+              styles.articleToolbarSaveButton,
+              (isSaving || isDeleting) && styles.disabled,
+            ]}>
+            <View style={styles.articleToolbarSaveContent}>
+              {isSaving ? (
+                <ActivityIndicator color="#ffffff" size="small" />
+              ) : (
+                <Ionicons color="#ffffff" name="save-outline" size={16} />
+              )}
+              <Text style={styles.articleToolbarSaveButtonText}>Save</Text>
+            </View>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Dismiss keyboard"
+            disabled={!isEditorSessionActive}
+            onPress={dismissEditorKeyboard}
+            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
+            <Ionicons color={palette.accentDark} name="chevron-down" size={18} />
+          </Pressable>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );

@@ -649,15 +649,27 @@ export const styles = StyleSheet.create({
     paddingBottom: 112,
   },
   articleToolbar: {
+    alignItems: 'center',
     backgroundColor: palette.chrome,
     borderTopColor: palette.line,
     borderTopWidth: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
     paddingBottom: 10,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingTop: 10,
+  },
+  articleToolbarEditScroll: {
+    flex: 1,
+  },
+  articleToolbarEditControls: {
+    gap: 8,
+    paddingRight: 2,
+  },
+  articleToolbarTrailingActions: {
+    flexDirection: 'row',
+    flexShrink: 0,
+    gap: 8,
   },
   articleToolbarButton: {
     alignItems: 'center',
@@ -668,6 +680,23 @@ export const styles = StyleSheet.create({
     minWidth: 42,
     justifyContent: 'center',
     paddingHorizontal: 10,
+  },
+  articleToolbarSaveButton: {
+    backgroundColor: palette.accent,
+    borderColor: palette.accent,
+    minWidth: 82,
+  },
+  articleToolbarSaveContent: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
+  },
+  articleToolbarSaveButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '800',
+    lineHeight: 18,
   },
   articleToolbarButtonText: {
     color: palette.accentDark,
