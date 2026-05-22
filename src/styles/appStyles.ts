@@ -382,7 +382,7 @@ export const styles = StyleSheet.create({
   activeBookFilterCard: {
     alignItems: 'flex-start',
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
   },
   activeBookHeaderRow: {
     alignItems: 'center',
@@ -440,8 +440,8 @@ export const styles = StyleSheet.create({
     borderColor: palette.line,
     borderRadius: 4,
     borderWidth: 1,
-    height: 72,
-    width: 48,
+    height: 108,
+    width: 72,
   },
   bookCoverDetailFrame: {
     alignItems: 'center',
