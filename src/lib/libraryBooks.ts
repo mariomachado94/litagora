@@ -89,10 +89,12 @@ export async function loadTopBooks(userId: string) {
 
 export async function addTopBook({
   currentTopBooks,
+  isRead,
   seedBook,
   userId,
 }: {
   currentTopBooks: TopBook[];
+  isRead: boolean;
   seedBook: SeedBook;
   userId: string;
 }) {
@@ -125,6 +127,7 @@ export async function addTopBook({
       {
         user_id: userId,
         book_id: book.id,
+        is_read: isRead,
         top_shelf_position: nextPosition,
       },
       { onConflict: 'user_id,book_id' },

@@ -394,14 +394,20 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   selectedBookPreview: {
-    alignItems: 'flex-start',
     backgroundColor: palette.panel,
     borderColor: palette.line,
     borderRadius: 8,
     borderWidth: 1,
-    flexDirection: 'row',
     gap: 12,
     padding: 14,
+  },
+  selectedBookPreviewRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  selectedBookAddButton: {
+    alignSelf: 'stretch',
   },
   activeBookNoteBox: {
     backgroundColor: '#f6f6f4',

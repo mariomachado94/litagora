@@ -6,20 +6,18 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { BookCover } from '@/src/components/BookCover';
+import { BookSearchAddSection } from '@/src/components/BookSearchAddSection';
 import { LibraryCard } from '@/src/components/LibraryCard';
-import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
 import {
   addLibraryBook,
   loadLibraryBooks,
   removeLibraryBook,
   updateLibraryBookState,
 } from '@/src/lib/libraryBooks';
-import { useBookSearch } from '@/src/lib/useBookSearch';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { LibraryBook, SeedBook } from '@/src/types/domain';
@@ -30,27 +28,23 @@ type LibraryEditScreenProps = {
 
 export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
   const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [newBookIsRead, setNewBookIsRead] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [pendingExternalId, setPendingExternalId] = useState<string | null>(null);
+  const [isAddingBook, setIsAddingBook] = useState(false);
   const [pendingBookId, setPendingBookId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
   const selectedExternalIds = useMemo(
-    () => new Set(libraryBooks.map((libraryBook) => libraryBook.books?.external_id).filter(Boolean)),
+    () =>
+      new Set(
+        libraryBooks
+          .map((libraryBook) => libraryBook.books?.external_id)
+          .filter((externalId): externalId is string => Boolean(externalId)),
+      ),
     [libraryBooks],
   );
   const additionalBooks = libraryBooks.filter(
     (libraryBook) => libraryBook.top_shelf_position === null,
   );
   const canAddBooks = additionalBooks.length < 10;
-  const {
-    books: searchResults,
-    errorMessage: searchErrorMessage,
-    isSearching,
-  } = useBookSearch(searchQuery, canAddBooks);
-  const visibleBooks = searchResults.filter((book) => !selectedExternalIds.has(book.external_id));
 
   useEffect(() => {
     let isMounted = true;
@@ -82,29 +76,26 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
     };
   }, [userId]);
 
-  async function selectLibraryBook(seedBook: SeedBook) {
-    setPendingExternalId(seedBook.external_id);
+  async function selectLibraryBook(seedBook: SeedBook, isRead: boolean) {
     setErrorMessage(null);
 
     const { libraryBook, errorMessage: addError } = await addLibraryBook({
       currentLibraryBooks: libraryBooks,
       seedBook,
       userId,
-      isRead: newBookIsRead,
+      isRead,
     });
-
-    setPendingExternalId(null);
 
     if (addError) {
       setErrorMessage(addError);
-      return;
+      return false;
     }
 
     if (libraryBook) {
       setLibraryBooks((currentLibraryBooks) => [...currentLibraryBooks, libraryBook]);
-      setSearchQuery('');
-      setNewBookIsRead(false);
     }
+
+    return true;
   }
 
   async function deleteLibraryBook(bookId: string) {
@@ -175,95 +166,15 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
           <LibraryCard libraryBooks={libraryBooks} />
         )}
 
-        <View style={styles.form}>
-          <View style={styles.bookStateActions}>
-            <Pressable
-              onPress={() => setNewBookIsRead((currentValue) => !currentValue)}
-              style={[styles.bookStateToggle, newBookIsRead && styles.bookStateToggleSelected]}>
-              <Text
-                style={[
-                  styles.bookStateToggleText,
-                  newBookIsRead && styles.bookStateToggleTextSelected,
-                ]}>
-                Read
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.searchInputShell}>
-            <TextInput
-              autoCapitalize="words"
-              editable={canAddBooks}
-              onChangeText={(value) => {
-                setSearchQuery(value);
-                setErrorMessage(null);
-              }}
-              placeholder={canAddBooks ? 'Search' : 'Library is full'}
-              placeholderTextColor={palette.mutedInk}
-              returnKeyType="search"
-              style={[styles.input, styles.searchInput]}
-              value={searchQuery}
-            />
-            {searchQuery ? (
-              <Pressable
-                accessibilityLabel="Clear search"
-                hitSlop={8}
-                onPress={() => {
-                  setSearchQuery('');
-                  setErrorMessage(null);
-                }}
-                style={styles.searchClearButton}>
-                <Text style={styles.searchClearButtonText}>×</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-
-        {searchQuery.trim() && canAddBooks ? (
-          <View style={styles.dropdown}>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled
-              style={styles.bookSearchResults}>
-              {visibleBooks.map((book, index) => {
-                const isSelecting = pendingExternalId === book.external_id;
-
-                return (
-                  <Pressable
-                    disabled={pendingExternalId !== null || pendingBookId !== null}
-                    key={book.external_id}
-                    onPress={() => selectLibraryBook(book)}
-                    style={[
-                      styles.dropdownOption,
-                      index < visibleBooks.length - 1 && styles.dropdownOptionBorder,
-                      (pendingExternalId !== null || pendingBookId !== null) && styles.disabled,
-                    ]}>
-                    <BookCover coverUrl={book.cover_url} title={book.title} variant="searchResult" />
-                    <View style={styles.bookOptionText}>
-                      <Text style={styles.bookTitle}>{book.title}</Text>
-                      <Text style={styles.bookAuthor}>{book.author}</Text>
-                    </View>
-                    {isSelecting ? <ActivityIndicator color={palette.accent} size="small" /> : null}
-                  </Pressable>
-                );
-              })}
-              {isSearching ? (
-                <View style={styles.emptyDropdown}>
-                  <ActivityIndicator color={palette.accent} size="small" />
-                </View>
-              ) : null}
-              {!isSearching && visibleBooks.length === 0 ? (
-                <View style={styles.emptyDropdown}>
-                  <Text style={styles.emptyStateText}>
-                    {normalizedSearchQuery.length < MIN_BOOK_SEARCH_QUERY_LENGTH
-                      ? `Type at least ${MIN_BOOK_SEARCH_QUERY_LENGTH} characters.`
-                      : searchErrorMessage ?? 'No Open Library books match that search.'}
-                  </Text>
-                </View>
-              ) : null}
-            </ScrollView>
-          </View>
-        ) : null}
+        <BookSearchAddSection
+          canAddBooks={canAddBooks}
+          disabled={pendingBookId !== null}
+          fullPlaceholder="Library is full"
+          selectedExternalIds={selectedExternalIds}
+          onAddBook={selectLibraryBook}
+          onPendingChange={setIsAddingBook}
+          onSearchChange={() => setErrorMessage(null)}
+        />
 
         {libraryBooks.length > 0 ? (
           <View style={styles.selectedTopBooksList}>
@@ -282,7 +193,7 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
                   </Text>
                   <View style={styles.bookStateActions}>
                     <Pressable
-                      disabled={pendingBookId !== null || pendingExternalId !== null}
+                      disabled={pendingBookId !== null || isAddingBook}
                       onPress={() =>
                         toggleLibraryBookState({
                           libraryBook,
@@ -305,7 +216,7 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
                 </View>
                 {libraryBook.top_shelf_position === null ? (
                   <Pressable
-                    disabled={pendingBookId !== null || pendingExternalId !== null}
+                    disabled={pendingBookId !== null || isAddingBook}
                     onPress={() => deleteLibraryBook(libraryBook.book_id)}
                     style={styles.activeBookChangeButton}>
                     {pendingBookId === libraryBook.book_id ? (

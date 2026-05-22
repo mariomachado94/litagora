@@ -6,20 +6,18 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { BookCover } from '@/src/components/BookCover';
+import { BookSearchAddSection } from '@/src/components/BookSearchAddSection';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
 import {
   addTopBook,
   loadTopBooks,
   removeTopBook,
   updateLibraryBookState,
 } from '@/src/lib/libraryBooks';
-import { useBookSearch } from '@/src/lib/useBookSearch';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { SeedBook, TopBook } from '@/src/types/domain';
@@ -30,22 +28,19 @@ type TopBooksManagerProps = {
 
 function TopBooksManager({ userId }: TopBooksManagerProps) {
   const [topBooks, setTopBooks] = useState<TopBook[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [pendingExternalId, setPendingExternalId] = useState<string | null>(null);
+  const [isAddingBook, setIsAddingBook] = useState(false);
   const [pendingBookId, setPendingBookId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
   const selectedExternalIds = useMemo(
-    () => new Set(topBooks.map((topBook) => topBook.books?.external_id).filter(Boolean)),
+    () =>
+      new Set(
+        topBooks
+          .map((topBook) => topBook.books?.external_id)
+          .filter((externalId): externalId is string => Boolean(externalId)),
+      ),
     [topBooks],
   );
-  const {
-    books: searchResults,
-    errorMessage: searchErrorMessage,
-    isSearching,
-  } = useBookSearch(searchQuery, topBooks.length < 5);
-  const visibleBooks = searchResults.filter((book) => !selectedExternalIds.has(book.external_id));
 
   useEffect(() => {
     let isMounted = true;
@@ -76,27 +71,26 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
     };
   }, [userId]);
 
-  async function selectTopBook(seedBook: SeedBook) {
-    setPendingExternalId(seedBook.external_id);
+  async function selectTopBook(seedBook: SeedBook, isRead: boolean) {
     setErrorMessage(null);
 
     const { topBook, errorMessage: addError } = await addTopBook({
       currentTopBooks: topBooks,
+      isRead,
       seedBook,
       userId,
     });
 
-    setPendingExternalId(null);
-
     if (addError) {
       setErrorMessage(addError);
-      return;
+      return false;
     }
 
     if (topBook) {
       setTopBooks((currentTopBooks) => [...currentTopBooks, topBook]);
-      setSearchQuery('');
     }
+
+    return true;
   }
 
   async function deleteTopBook(bookId: string) {
@@ -162,85 +156,15 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
         <TopBooksCard showEmptySlotsWhenEmpty topBooks={topBooks} />
       )}
 
-      <View style={styles.form}>
-        <View style={styles.searchInputShell}>
-          <TextInput
-            autoCapitalize="words"
-            editable={topBooks.length < 5}
-            onChangeText={(value) => {
-              setSearchQuery(value);
-              setErrorMessage(null);
-            }}
-            placeholder={topBooks.length >= 5 ? 'Top books are full' : 'Search'}
-            placeholderTextColor={palette.mutedInk}
-            returnKeyType="search"
-            style={[styles.input, styles.searchInput]}
-            value={searchQuery}
-          />
-          {searchQuery ? (
-            <Pressable
-              accessibilityLabel="Clear search"
-              hitSlop={8}
-              onPress={() => {
-                setSearchQuery('');
-                setErrorMessage(null);
-              }}
-              style={styles.searchClearButton}>
-              <Text style={styles.searchClearButtonText}>×</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-
-      {searchQuery.trim() && topBooks.length < 5 ? (
-        <View style={styles.dropdown}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled
-            style={styles.bookSearchResults}>
-            {visibleBooks.map((book, index) => {
-              const isSelecting = pendingExternalId === book.external_id;
-
-              return (
-                <Pressable
-                  disabled={pendingExternalId !== null || pendingBookId !== null}
-                  key={book.external_id}
-                  onPress={() => selectTopBook(book)}
-                  style={[
-                    styles.dropdownOption,
-                    index < visibleBooks.length - 1 && styles.dropdownOptionBorder,
-                    (pendingExternalId !== null || pendingBookId !== null) && styles.disabled,
-                  ]}>
-                  <BookCover
-                    coverUrl={book.cover_url}
-                    title={book.title}
-                    variant="searchResult"
-                  />
-                  <View style={styles.bookOptionText}>
-                    <Text style={styles.bookTitle}>{book.title}</Text>
-                    <Text style={styles.bookAuthor}>{book.author}</Text>
-                  </View>
-                  {isSelecting ? <ActivityIndicator color={palette.accent} size="small" /> : null}
-                </Pressable>
-              );
-            })}
-            {isSearching ? (
-              <View style={styles.emptyDropdown}>
-                <ActivityIndicator color={palette.accent} size="small" />
-              </View>
-            ) : null}
-            {!isSearching && visibleBooks.length === 0 ? (
-              <View style={styles.emptyDropdown}>
-                <Text style={styles.emptyStateText}>
-                  {normalizedSearchQuery.length < MIN_BOOK_SEARCH_QUERY_LENGTH
-                    ? `Type at least ${MIN_BOOK_SEARCH_QUERY_LENGTH} characters.`
-                    : searchErrorMessage ?? 'No Open Library books match that search.'}
-                </Text>
-              </View>
-            ) : null}
-          </ScrollView>
-        </View>
-      ) : null}
+      <BookSearchAddSection
+        canAddBooks={topBooks.length < 5}
+        disabled={pendingBookId !== null}
+        fullPlaceholder="Top books are full"
+        selectedExternalIds={selectedExternalIds}
+        onAddBook={selectTopBook}
+        onPendingChange={setIsAddingBook}
+        onSearchChange={() => setErrorMessage(null)}
+      />
 
       {topBooks.length > 0 ? (
         <View style={styles.selectedTopBooksList}>
@@ -257,7 +181,7 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
                 <Text style={styles.bookAuthor}>{topBook.books?.author ?? 'Unknown author'}</Text>
                 <View style={styles.bookStateActions}>
                   <Pressable
-                    disabled={pendingBookId !== null || pendingExternalId !== null}
+                    disabled={pendingBookId !== null || isAddingBook}
                     onPress={() =>
                       toggleTopBookState({
                         topBook,
@@ -279,7 +203,7 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
                 </View>
               </View>
               <Pressable
-                disabled={pendingBookId !== null || pendingExternalId !== null}
+                disabled={pendingBookId !== null || isAddingBook}
                 onPress={() => deleteTopBook(topBook.book_id)}
                 style={styles.activeBookChangeButton}>
                 {pendingBookId === topBook.book_id ? (
