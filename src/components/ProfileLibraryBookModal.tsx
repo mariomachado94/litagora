@@ -149,9 +149,14 @@ export function ProfileLibraryBookModal({
     selectedLibraryBook.book_id === nowReadingBookId
       ? featuredBookLabel
       : selectedLibraryBook.top_shelf_position !== null
-      ? `Top Book Shelf #${selectedLibraryBook.top_shelf_position}`
+      ? 'Top Book Shelf'
       : 'Library';
-  const readingStateLabel = selectedLibraryBook.is_read ? 'Read' : 'In progress';
+  const metadataChips = [
+    workDetails?.firstPublishDate ? `First published ${workDetails.firstPublishDate}` : null,
+    ...(workDetails?.subjects ?? []),
+  ].filter((chip): chip is string => chip !== null);
+  const shouldShowReadChip =
+    selectedLibraryBook.is_read && selectedLibraryBook.book_id !== nowReadingBookId;
 
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
@@ -223,14 +228,9 @@ export function ProfileLibraryBookModal({
 
             <View style={styles.libraryBookModalTags}>
               <Text style={styles.libraryBookModalTag}>{shelfLabel}</Text>
-              <Text style={styles.libraryBookModalTag}>{readingStateLabel}</Text>
+              {shouldShowReadChip ? <Text style={styles.libraryBookModalTag}>Read</Text> : null}
               {selectedArticle ? (
                 <Text style={styles.libraryBookModalTag}>Article</Text>
-              ) : null}
-              {workDetails?.firstPublishDate ? (
-                <Text style={styles.libraryBookModalTag}>
-                  First published {workDetails.firstPublishDate}
-                </Text>
               ) : null}
             </View>
 
@@ -251,11 +251,11 @@ export function ProfileLibraryBookModal({
               {workDetailsError ? <Text style={styles.errorText}>{workDetailsError}</Text> : null}
             </View>
 
-            {workDetails?.subjects.length ? (
+            {metadataChips.length ? (
               <View style={styles.libraryBookModalSubjects}>
-                {workDetails.subjects.map((subject) => (
-                  <Text key={subject} numberOfLines={1} style={styles.libraryBookModalSubject}>
-                    {subject}
+                {metadataChips.map((chip) => (
+                  <Text key={chip} numberOfLines={1} style={styles.libraryBookModalSubject}>
+                    {chip}
                   </Text>
                 ))}
               </View>
