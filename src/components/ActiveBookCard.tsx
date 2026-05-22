@@ -11,6 +11,7 @@ type ActiveBookCardProps = {
   activeBookStatus: ActiveBookStatus | null;
   label?: string;
   onChangeActiveBook?: () => void;
+  onPressCover?: (activeBook: Book) => void;
 };
 
 export function ActiveBookCard({
@@ -19,7 +20,12 @@ export function ActiveBookCard({
   activeBookStatus,
   label = 'Now reading',
   onChangeActiveBook,
+  onPressCover,
 }: ActiveBookCardProps) {
+  const cover = (
+    <BookCover coverUrl={activeBook.cover_url} title={activeBook.title} variant="active" />
+  );
+
   return (
     <View style={styles.activeBookCard}>
       <View style={styles.activeBookHeaderRow}>
@@ -32,7 +38,16 @@ export function ActiveBookCard({
       </View>
 
       <View style={styles.activeBookFilterCard}>
-        <BookCover coverUrl={activeBook.cover_url} title={activeBook.title} variant="active" />
+        {onPressCover ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onPressCover(activeBook)}
+            style={styles.activeBookCoverPressable}>
+            {cover}
+          </Pressable>
+        ) : (
+          cover
+        )}
         <View style={styles.activeBookFilterText}>
           <Text style={styles.cardTitle}>{activeBook.title}</Text>
           <Text style={styles.cardMeta}>{activeBook.author ?? 'Unknown author'}</Text>

@@ -6,6 +6,7 @@ import { LibraryBook } from '@/src/types/domain';
 
 type LibraryCardProps = {
   libraryBooks: LibraryBook[];
+  onBookPress?: (libraryBook: LibraryBook) => void;
   onPress?: () => void;
 };
 
@@ -19,7 +20,7 @@ function chunkBooks(books: LibraryBook[]) {
   return rows;
 }
 
-export function LibraryCard({ libraryBooks, onPress }: LibraryCardProps) {
+export function LibraryCard({ libraryBooks, onBookPress, onPress }: LibraryCardProps) {
   const topShelfBooks = libraryBooks
     .filter((libraryBook) => libraryBook.top_shelf_position !== null)
     .sort((left, right) => {
@@ -49,15 +50,30 @@ export function LibraryCard({ libraryBooks, onPress }: LibraryCardProps) {
       {topShelfBooks.length > 0 ? (
         <View style={styles.libraryTopShelfSection}>
           <View style={styles.libraryTopShelfRow}>
-            {topShelfBooks.map((libraryBook, index) => (
-              <BookCover
-                coverUrl={libraryBook.books?.cover_url}
-                fallback={index + 1}
-                key={libraryBook.book_id}
-                title={libraryBook.books?.title}
-                variant="topShelf"
-              />
-            ))}
+            {topShelfBooks.map((libraryBook, index) => {
+              const cover = (
+                <BookCover
+                  coverUrl={libraryBook.books?.cover_url}
+                  fallback={index + 1}
+                  title={libraryBook.books?.title}
+                  variant="topShelf"
+                />
+              );
+
+              return onBookPress ? (
+                <Pressable
+                  accessibilityRole="button"
+                  key={libraryBook.book_id}
+                  onPress={() => onBookPress(libraryBook)}
+                  style={styles.bookCoverPressable}>
+                  {cover}
+                </Pressable>
+              ) : (
+                <View key={libraryBook.book_id} style={styles.bookCoverPressable}>
+                  {cover}
+                </View>
+              );
+            })}
           </View>
           {standardBooks.length > 0 ? <View style={styles.libraryTopShelfDivider} /> : null}
         </View>
@@ -67,15 +83,30 @@ export function LibraryCard({ libraryBooks, onPress }: LibraryCardProps) {
         <View style={styles.libraryStandardRows}>
           {standardBookRows.map((row, rowIndex) => (
             <View key={`library-row-${rowIndex}`} style={styles.libraryStandardRow}>
-              {row.map((libraryBook, index) => (
-                <BookCover
-                  coverUrl={libraryBook.books?.cover_url}
-                  fallback={rowIndex * 5 + index + 1}
-                  key={libraryBook.book_id}
-                  title={libraryBook.books?.title}
-                  variant="topShelf"
-                />
-              ))}
+              {row.map((libraryBook, index) => {
+                const cover = (
+                  <BookCover
+                    coverUrl={libraryBook.books?.cover_url}
+                    fallback={rowIndex * 5 + index + 1}
+                    title={libraryBook.books?.title}
+                    variant="topShelf"
+                  />
+                );
+
+                return onBookPress ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={libraryBook.book_id}
+                    onPress={() => onBookPress(libraryBook)}
+                    style={styles.bookCoverPressable}>
+                    {cover}
+                  </Pressable>
+                ) : (
+                  <View key={libraryBook.book_id} style={styles.bookCoverPressable}>
+                    {cover}
+                  </View>
+                );
+              })}
             </View>
           ))}
         </View>

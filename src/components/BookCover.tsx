@@ -8,7 +8,7 @@ type BookCoverProps = {
   coverUrl?: string | null;
   fallback?: ReactNode;
   title?: string | null;
-  variant: 'active' | 'searchResult' | 'topList' | 'topShelf';
+  variant: 'active' | 'detail' | 'searchResult' | 'topList' | 'topShelf';
 };
 
 export function BookCover({
@@ -21,6 +21,8 @@ export function BookCover({
   const frameStyle =
     variant === 'active'
       ? styles.bookCoverFrame
+      : variant === 'detail'
+      ? styles.bookCoverDetailFrame
       : variant === 'searchResult'
       ? styles.searchResultCoverFrame
       : variant === 'topList'
@@ -35,7 +37,7 @@ export function BookCover({
     return (
       <Image
         accessibilityLabel={title ? `${title} cover` : 'Book cover'}
-        contentFit="cover"
+        contentFit={variant === 'detail' ? 'contain' : 'cover'}
         onError={() => setDidFail(true)}
         source={{ uri: coverUrl }}
         style={[frameStyle, styles.bookCoverImage]}

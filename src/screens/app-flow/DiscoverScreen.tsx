@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -18,11 +18,13 @@ import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
 import { BookArticlesCard } from '@/src/components/BookArticlesCard';
 import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
+import { ProfileLibraryBookModal } from '@/src/components/ProfileLibraryBookModal';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import {
   emptyClassifiedBookArticles,
   loadProfileBookContent,
 } from '@/src/lib/bookArticles';
+import { buildProfileBookBrowseList } from '@/src/lib/profileBookBrowseList';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -261,11 +263,32 @@ export function ProfileDetailScreen({
     emptyClassifiedBookArticles,
   );
   const [bookArticlesError, setBookArticlesError] = useState<string | null>(null);
+  const [selectedLibraryBookId, setSelectedLibraryBookId] = useState<string | null>(null);
   const [profileActionState, setProfileActionState] = useState<ProfileActionState>(
     showRequestAction ? 'checking' : 'can-send',
   );
   const topBooks = libraryBooks.filter(
     (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
+  );
+  const profileBookBrowseList = useMemo(
+    () =>
+      buildProfileBookBrowseList({
+        activeBook,
+        activeBookStatus,
+        libraryBooks,
+        userId: profile.id,
+      }),
+    [activeBook, activeBookStatus, libraryBooks, profile.id],
+  );
+  const articlesByBookId = useMemo(
+    () =>
+      new Map(
+        [...bookArticles.top, ...bookArticles.library, ...bookArticles.archive].map((article) => [
+          article.book_id,
+          article,
+        ]),
+      ),
+    [bookArticles],
   );
 
   useEffect(() => {
@@ -470,10 +493,16 @@ export function ProfileDetailScreen({
           activeBookNote={activeBookNote}
           activeBookStatus={activeBookStatus}
           label={contextLabel}
+          onPressCover={() => setSelectedLibraryBookId(activeBook.id)}
         />
       ) : null}
 
-      {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
+      {topBooks.length > 0 ? (
+        <TopBooksCard
+          onBookPress={(libraryBook) => setSelectedLibraryBookId(libraryBook.book_id)}
+          topBooks={topBooks}
+        />
+      ) : null}
       {bookArticles.top.length > 0 && onOpenArticle ? (
         <BookArticlesCard
           articles={bookArticles.top}
@@ -482,7 +511,12 @@ export function ProfileDetailScreen({
           title="Top Book Articles"
         />
       ) : null}
-      {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
+      {libraryBooks.length > 0 ? (
+        <LibraryCard
+          libraryBooks={libraryBooks}
+          onBookPress={(libraryBook) => setSelectedLibraryBookId(libraryBook.book_id)}
+        />
+      ) : null}
       {bookArticles.library.length > 0 && onOpenArticle ? (
         <BookArticlesCard
           articles={bookArticles.library}
@@ -548,6 +582,20 @@ export function ProfileDetailScreen({
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {selectedLibraryBookId ? (
+        <ProfileLibraryBookModal
+          articlesByBookId={articlesByBookId}
+          featuredBookLabel={contextLabel}
+          initialBookId={selectedLibraryBookId}
+          libraryBooks={profileBookBrowseList}
+          libraryTitle={`${profile.display_name}'s Library`}
+          nowReadingBookId={activeBook?.id ?? null}
+          onClose={() => setSelectedLibraryBookId(null)}
+          onOpenArticle={onOpenArticle}
+          visible={Boolean(selectedLibraryBookId)}
+        />
+      ) : null}
     </ScrollView>
   );
 }

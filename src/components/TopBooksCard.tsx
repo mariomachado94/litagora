@@ -7,10 +7,12 @@ import { TopBook } from '@/src/types/domain';
 type TopBooksCardProps = {
   showEmptySlotsWhenEmpty?: boolean;
   topBooks: TopBook[];
+  onBookPress?: (topBook: TopBook) => void;
   onPress?: () => void;
 };
 
 export function TopBooksCard({
+  onBookPress,
   showEmptySlotsWhenEmpty = false,
   topBooks,
   onPress,
@@ -36,15 +38,30 @@ export function TopBooksCard({
       </View>
 
       <View style={[styles.topBookShelf, !shouldShowEmptySlots && styles.topBookShelfCompact]}>
-        {slots.map((topBook, index) => (
-          <BookCover
-            coverUrl={topBook?.books?.cover_url}
-            fallback={topBook ? index + 1 : null}
-            key={topBook?.book_id ?? `empty-${index}`}
-            title={topBook?.books?.title}
-            variant="topShelf"
-          />
-        ))}
+        {slots.map((topBook, index) => {
+          const cover = (
+            <BookCover
+              coverUrl={topBook?.books?.cover_url}
+              fallback={topBook ? index + 1 : null}
+              title={topBook?.books?.title}
+              variant="topShelf"
+            />
+          );
+
+          return topBook && onBookPress ? (
+            <Pressable
+              accessibilityRole="button"
+              key={topBook.book_id}
+              onPress={() => onBookPress(topBook)}
+              style={styles.bookCoverPressable}>
+              {cover}
+            </Pressable>
+          ) : (
+            <View key={topBook?.book_id ?? `empty-${index}`} style={styles.bookCoverPressable}>
+              {cover}
+            </View>
+          );
+        })}
       </View>
 
       {topBooks.length === 0 && onPress ? (
