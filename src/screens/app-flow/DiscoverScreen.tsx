@@ -62,6 +62,7 @@ export function DiscoverScreen({
   const [readers, setReaders] = useState<DiscoverableReader[]>([]);
   const [isLoadingReaders, setIsLoadingReaders] = useState(true);
   const [readerError, setReaderError] = useState<string | null>(null);
+  const [isActiveBookPanelCollapsed, setIsActiveBookPanelCollapsed] = useState(false);
   const isFocused = useIsFocused();
   const loadSequenceRef = useRef(0);
   const hasVisibleReadersRef = useRef(false);
@@ -146,15 +147,22 @@ export function DiscoverScreen({
   }, [activeBook.id, refreshKey, userId, isFocused]);
 
   return (
-    <View style={[styles.insetContentWithTopSpacing, styles.shellBody]}>
+    <View style={styles.shellBody}>
       <ActiveBookCard
         activeBook={activeBook}
         activeBookNote={activeBookNote}
         activeBookStatus={activeBookStatus}
+        isCollapsed={isActiveBookPanelCollapsed}
         onChangeActiveBook={onChangeActiveBook}
+        onToggleCollapsed={() =>
+          setIsActiveBookPanelCollapsed((currentValue) => !currentValue)
+        }
+        variant="discover"
       />
 
-      {readerError ? <Text style={styles.errorText}>{readerError}</Text> : null}
+      {readerError ? (
+        <Text style={[styles.errorText, styles.discoverInlineError]}>{readerError}</Text>
+      ) : null}
 
       {!readerError ? (
         <SectionList

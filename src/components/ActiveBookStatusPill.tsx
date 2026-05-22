@@ -6,17 +6,21 @@ import { ActiveBookStatus } from '@/src/types/domain';
 
 type ActiveBookStatusPillProps = {
   status?: ActiveBookStatus | null;
+  variant?: 'default' | 'compact';
 };
 
-export function ActiveBookStatusPill({ status }: ActiveBookStatusPillProps) {
+export function ActiveBookStatusPill({ status, variant = 'default' }: ActiveBookStatusPillProps) {
   const statusMeta = getActiveBookStatusMeta(status);
+  const isCompact = variant === 'compact';
 
   return (
-    <View style={styles.activeBookStatusPill}>
-      <View style={styles.activeBookStatusTrack}>
+    <View style={[styles.activeBookStatusPill, isCompact && styles.activeBookStatusPillCompact]}>
+      <View style={[styles.activeBookStatusTrack, isCompact && styles.activeBookStatusTrackCompact]}>
         <View style={[styles.activeBookStatusFill, { width: `${statusMeta.progress * 100}%` }]} />
       </View>
-      <Text style={styles.activeBookStatusText}>{statusMeta.label}</Text>
+      <Text style={[styles.activeBookStatusText, isCompact && styles.activeBookStatusTextCompact]}>
+        {statusMeta.label}
+      </Text>
     </View>
   );
 }

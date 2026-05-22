@@ -379,6 +379,20 @@ export const styles = StyleSheet.create({
     gap: 10,
     padding: 16,
   },
+  discoverActiveBookCard: {
+    borderLeftWidth: 0,
+    borderRadius: 0,
+    borderRightWidth: 0,
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 8,
+  },
+  discoverActiveBookCardCollapsed: {
+    gap: 4,
+    paddingBottom: 6,
+    paddingTop: 10,
+  },
   activeBookFilterCard: {
     alignItems: 'flex-start',
     flexDirection: 'row',
@@ -389,9 +403,24 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
+  discoverActiveBookCollapsedHeaderRow: {
+    justifyContent: 'flex-start',
+  },
   activeBookFilterText: {
     flex: 1,
     gap: 6,
+  },
+  discoverActiveBookTitle: {
+    fontSize: 16,
+    lineHeight: 21,
+  },
+  discoverActiveBookMeta: {
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  discoverActiveBookCollapsedTitle: {
+    fontSize: 16,
+    lineHeight: 21,
   },
   selectedBookPreview: {
     backgroundColor: palette.panel,
@@ -441,6 +470,16 @@ export const styles = StyleSheet.create({
   activeBookCoverPressable: {
     flexShrink: 0,
   },
+  discoverActiveBookCollapseRow: {
+    alignItems: 'center',
+    marginHorizontal: -24,
+  },
+  discoverActiveBookCollapseButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 24,
+    width: 44,
+  },
   bookCoverFrame: {
     backgroundColor: '#e5e2dc',
     borderColor: palette.line,
@@ -448,6 +487,14 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     height: 108,
     width: 72,
+  },
+  bookCoverCompactFrame: {
+    backgroundColor: '#e5e2dc',
+    borderColor: palette.line,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 90,
+    width: 60,
   },
   bookCoverDetailFrame: {
     alignItems: 'center',
@@ -485,12 +532,22 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
+  activeBookStatusPillCompact: {
+    gap: 6,
+    minHeight: 24,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
   activeBookStatusTrack: {
     backgroundColor: '#e5d9cf',
     borderRadius: 999,
     height: 6,
     overflow: 'hidden',
     width: 34,
+  },
+  activeBookStatusTrackCompact: {
+    height: 5,
+    width: 28,
   },
   activeBookStatusFill: {
     backgroundColor: palette.accent,
@@ -502,6 +559,10 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     lineHeight: 16,
+  },
+  activeBookStatusTextCompact: {
+    fontSize: 11,
+    lineHeight: 14,
   },
   activeBookStatusSection: {
     gap: 10,
@@ -805,6 +866,12 @@ export const styles = StyleSheet.create({
   discoverResultsListContent: {
     gap: 10,
     paddingBottom: 16,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+  },
+  discoverInlineError: {
+    marginHorizontal: 24,
+    marginTop: 16,
   },
   resultsSummaryText: {
     color: palette.mutedInk,
