@@ -5,7 +5,6 @@ const libraryBooksSelect = `
   user_id,
   book_id,
   is_read,
-  has_written_about,
   top_shelf_position,
   created_at,
   updated_at,
@@ -203,13 +202,11 @@ export async function removeTopBook({
 
 export async function addLibraryBook({
   currentLibraryBooks,
-  hasWrittenAbout,
   isRead,
   seedBook,
   userId,
 }: {
   currentLibraryBooks: LibraryBook[];
-  hasWrittenAbout: boolean;
   isRead: boolean;
   seedBook: SeedBook;
   userId: string;
@@ -246,7 +243,6 @@ export async function addLibraryBook({
       user_id: userId,
       book_id: book.id,
       is_read: isRead,
-      has_written_about: hasWrittenAbout,
     })
     .select(libraryBooksSelect)
     .single();
@@ -284,12 +280,10 @@ export async function removeLibraryBook({
 
 export async function updateLibraryBookState({
   bookId,
-  hasWrittenAbout,
   isRead,
   userId,
 }: {
   bookId: string;
-  hasWrittenAbout: boolean;
   isRead: boolean;
   userId: string;
 }) {
@@ -301,7 +295,6 @@ export async function updateLibraryBookState({
     .from('user_library_books')
     .update({
       is_read: isRead,
-      has_written_about: hasWrittenAbout,
     })
     .eq('user_id', userId)
     .eq('book_id', bookId);

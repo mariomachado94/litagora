@@ -224,7 +224,7 @@ export function ProfileLibraryBookModal({
             <View style={styles.libraryBookModalTags}>
               <Text style={styles.libraryBookModalTag}>{shelfLabel}</Text>
               <Text style={styles.libraryBookModalTag}>{readingStateLabel}</Text>
-              {selectedLibraryBook.has_written_about || selectedArticle ? (
+              {selectedArticle ? (
                 <Text style={styles.libraryBookModalTag}>Article</Text>
               ) : null}
               {workDetails?.firstPublishDate ? (

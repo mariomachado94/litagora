@@ -120,11 +120,9 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
   }
 
   async function toggleTopBookState({
-    hasWrittenAbout,
     isRead,
     topBook,
   }: {
-    hasWrittenAbout: boolean;
     isRead: boolean;
     topBook: TopBook;
   }) {
@@ -133,7 +131,6 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
 
     const { errorMessage: updateError } = await updateLibraryBookState({
       bookId: topBook.book_id,
-      hasWrittenAbout,
       isRead,
       userId,
     });
@@ -148,7 +145,7 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
     setTopBooks((currentTopBooks) =>
       currentTopBooks.map((currentTopBook) =>
         currentTopBook.book_id === topBook.book_id
-          ? { ...currentTopBook, has_written_about: hasWrittenAbout, is_read: isRead }
+          ? { ...currentTopBook, is_read: isRead }
           : currentTopBook,
       ),
     );
@@ -265,7 +262,6 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
                       toggleTopBookState({
                         topBook,
                         isRead: !topBook.is_read,
-                        hasWrittenAbout: topBook.has_written_about,
                       })
                     }
                     style={[
@@ -278,27 +274,6 @@ function TopBooksManager({ userId }: TopBooksManagerProps) {
                         topBook.is_read && styles.bookStateToggleTextSelected,
                       ]}>
                       Read
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={pendingBookId !== null || pendingExternalId !== null}
-                    onPress={() =>
-                      toggleTopBookState({
-                        topBook,
-                        isRead: topBook.is_read,
-                        hasWrittenAbout: !topBook.has_written_about,
-                      })
-                    }
-                    style={[
-                      styles.bookStateToggle,
-                      topBook.has_written_about && styles.bookStateToggleSelected,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.bookStateToggleText,
-                        topBook.has_written_about && styles.bookStateToggleTextSelected,
-                      ]}>
-                      Written
                     </Text>
                   </Pressable>
                 </View>

@@ -32,7 +32,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
   const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [newBookIsRead, setNewBookIsRead] = useState(false);
-  const [newBookHasWrittenAbout, setNewBookHasWrittenAbout] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [pendingExternalId, setPendingExternalId] = useState<string | null>(null);
   const [pendingBookId, setPendingBookId] = useState<string | null>(null);
@@ -92,7 +91,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
       seedBook,
       userId,
       isRead: newBookIsRead,
-      hasWrittenAbout: newBookHasWrittenAbout,
     });
 
     setPendingExternalId(null);
@@ -106,7 +104,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
       setLibraryBooks((currentLibraryBooks) => [...currentLibraryBooks, libraryBook]);
       setSearchQuery('');
       setNewBookIsRead(false);
-      setNewBookHasWrittenAbout(false);
     }
   }
 
@@ -129,11 +126,9 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
   }
 
   async function toggleLibraryBookState({
-    hasWrittenAbout,
     isRead,
     libraryBook,
   }: {
-    hasWrittenAbout: boolean;
     isRead: boolean;
     libraryBook: LibraryBook;
   }) {
@@ -142,7 +137,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
 
     const { errorMessage: updateError } = await updateLibraryBookState({
       bookId: libraryBook.book_id,
-      hasWrittenAbout,
       isRead,
       userId,
     });
@@ -157,7 +151,7 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
     setLibraryBooks((currentLibraryBooks) =>
       currentLibraryBooks.map((currentLibraryBook) =>
         currentLibraryBook.book_id === libraryBook.book_id
-          ? { ...currentLibraryBook, has_written_about: hasWrittenAbout, is_read: isRead }
+          ? { ...currentLibraryBook, is_read: isRead }
           : currentLibraryBook,
       ),
     );
@@ -192,20 +186,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
                   newBookIsRead && styles.bookStateToggleTextSelected,
                 ]}>
                 Read
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setNewBookHasWrittenAbout((currentValue) => !currentValue)}
-              style={[
-                styles.bookStateToggle,
-                newBookHasWrittenAbout && styles.bookStateToggleSelected,
-              ]}>
-              <Text
-                style={[
-                  styles.bookStateToggleText,
-                  newBookHasWrittenAbout && styles.bookStateToggleTextSelected,
-                ]}>
-                Written
               </Text>
             </Pressable>
           </View>
@@ -307,7 +287,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
                         toggleLibraryBookState({
                           libraryBook,
                           isRead: !libraryBook.is_read,
-                          hasWrittenAbout: libraryBook.has_written_about,
                         })
                       }
                       style={[
@@ -320,27 +299,6 @@ export function LibraryEditScreen({ userId }: LibraryEditScreenProps) {
                           libraryBook.is_read && styles.bookStateToggleTextSelected,
                         ]}>
                         Read
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      disabled={pendingBookId !== null || pendingExternalId !== null}
-                      onPress={() =>
-                        toggleLibraryBookState({
-                          libraryBook,
-                          isRead: libraryBook.is_read,
-                          hasWrittenAbout: !libraryBook.has_written_about,
-                        })
-                      }
-                      style={[
-                        styles.bookStateToggle,
-                        libraryBook.has_written_about && styles.bookStateToggleSelected,
-                      ]}>
-                      <Text
-                        style={[
-                          styles.bookStateToggleText,
-                          libraryBook.has_written_about && styles.bookStateToggleTextSelected,
-                        ]}>
-                        Written
                       </Text>
                     </Pressable>
                   </View>

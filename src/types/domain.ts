@@ -33,7 +33,6 @@ export type LibraryBook = {
   user_id: string;
   book_id: string;
   is_read: boolean;
-  has_written_about: boolean;
   top_shelf_position: number | null;
   created_at: string;
   updated_at: string;

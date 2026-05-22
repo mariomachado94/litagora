@@ -47,7 +47,6 @@ export function buildProfileBookBrowseList({
       user_id: userId,
       book_id: activeBook.id,
       is_read: activeBookStatus === 'finished',
-      has_written_about: false,
       top_shelf_position: null,
       created_at: '',
       updated_at: '',

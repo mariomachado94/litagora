@@ -47,7 +47,6 @@ create table public.user_library_books (
   user_id uuid not null references public.profiles(id) on delete cascade,
   book_id uuid not null references public.books(id) on delete cascade,
   is_read boolean not null default false,
-  has_written_about boolean not null default false,
   top_shelf_position integer check (
     top_shelf_position is null or (top_shelf_position >= 1 and top_shelf_position <= 5)
   ),
