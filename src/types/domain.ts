@@ -72,6 +72,7 @@ export type DiscoverableReader = {
   distance_km: number | null;
   result_section: 'all' | 'nearby' | 'location_unknown';
   profiles: Profile | null;
+  top_books: TopBook[];
 };
 
 export type DiscoverableReaderRow = {
@@ -86,6 +87,7 @@ export type DiscoverableReaderRow = {
   location_enabled: boolean;
   distance_km: number | null;
   result_section: 'all' | 'nearby' | 'location_unknown';
+  top_books: unknown;
 };
 
 export type ConnectionRequest = {

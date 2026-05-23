@@ -209,7 +209,8 @@ returns table (
   photo_url text,
   location_enabled boolean,
   distance_km double precision,
-  result_section text
+  result_section text,
+  top_books jsonb
 )
 language sql
 stable
@@ -299,8 +300,37 @@ as $$
         and measured.viewer_radius_km is not null
       then 'location_unknown'
       else 'all'
-    end as result_section
+    end as result_section,
+    top_shelf.top_books
   from measured
+  left join lateral (
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'user_id', ulb.user_id,
+          'book_id', ulb.book_id,
+          'is_read', ulb.is_read,
+          'top_shelf_position', ulb.top_shelf_position,
+          'created_at', ulb.created_at,
+          'updated_at', ulb.updated_at,
+          'books', jsonb_build_object(
+            'id', books.id,
+            'external_source', books.external_source,
+            'external_id', books.external_id,
+            'title', books.title,
+            'author', books.author,
+            'cover_url', books.cover_url
+          )
+        )
+        order by ulb.top_shelf_position
+      ),
+      '[]'::jsonb
+    ) as top_books
+    from public.user_library_books ulb
+    join public.books on books.id = ulb.book_id
+    where ulb.user_id = measured.user_id
+      and ulb.top_shelf_position is not null
+  ) top_shelf on true
   where not (
     measured.viewer_location_enabled
     and measured.viewer_latitude is not null

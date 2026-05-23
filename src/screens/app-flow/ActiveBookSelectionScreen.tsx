@@ -245,6 +245,13 @@ function ActiveBookPicker({
         </View>
       </View>
 
+      <View style={styles.activeBookContextSection}>
+        <Text style={styles.cardLabel}>Context</Text>
+        <Text style={styles.activeBookContextDescription}>
+          Tell others how or why you&apos;re reading the book.
+        </Text>
+      </View>
+
       <TextInput
         maxLength={160}
         multiline
@@ -252,7 +259,7 @@ function ActiveBookPicker({
           setActiveBookNote(value);
           setErrorMessage(null);
         }}
-        placeholder="Optional status line"
+        placeholder="Rereading this for the second time. I just love it!"
         placeholderTextColor={palette.mutedInk}
         style={[styles.input, styles.activeBookNoteInput]}
         value={activeBookNote}

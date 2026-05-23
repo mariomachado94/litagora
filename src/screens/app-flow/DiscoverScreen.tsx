@@ -2,6 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  GestureResponderEvent,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +17,7 @@ import {
 import { ActiveBookCard } from '@/src/components/ActiveBookCard';
 import { ActiveBookStatusPill } from '@/src/components/ActiveBookStatusPill';
 import { BookArticlesCard } from '@/src/components/BookArticlesCard';
+import { BookCover } from '@/src/components/BookCover';
 import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { ProfileLibraryBookModal } from '@/src/components/ProfileLibraryBookModal';
@@ -40,6 +42,55 @@ import {
   TopBook,
 } from '@/src/types/domain';
 
+function isDiscoverBook(book: unknown): book is Book {
+  if (!book || typeof book !== 'object') {
+    return false;
+  }
+
+  const candidateBook = book as Partial<Book>;
+
+  return (
+    typeof candidateBook.id === 'string' &&
+    (candidateBook.external_source === 'open_library' ||
+      candidateBook.external_source === 'google_books') &&
+    typeof candidateBook.external_id === 'string' &&
+    typeof candidateBook.title === 'string' &&
+    (typeof candidateBook.author === 'string' || candidateBook.author === null) &&
+    (typeof candidateBook.cover_url === 'string' || candidateBook.cover_url === null)
+  );
+}
+
+function normalizeDiscoverTopBooks(topBooks: unknown): TopBook[] {
+  if (!Array.isArray(topBooks)) {
+    return [];
+  }
+
+  return topBooks
+    .map((topBook) => {
+      if (!topBook || typeof topBook !== 'object') {
+        return null;
+      }
+
+      const libraryBook = topBook as Partial<TopBook>;
+
+      if (
+        typeof libraryBook.user_id !== 'string' ||
+        typeof libraryBook.book_id !== 'string' ||
+        typeof libraryBook.is_read !== 'boolean' ||
+        typeof libraryBook.top_shelf_position !== 'number' ||
+        typeof libraryBook.created_at !== 'string' ||
+        typeof libraryBook.updated_at !== 'string' ||
+        !isDiscoverBook(libraryBook.books)
+      ) {
+        return null;
+      }
+
+      return { ...libraryBook, books: libraryBook.books } as TopBook;
+    })
+    .filter((topBook): topBook is TopBook => topBook !== null)
+    .sort((left, right) => left.top_shelf_position - right.top_shelf_position);
+}
+
 type DiscoverScreenProps = {
   activeBook: Book;
   activeBookNote: string | null;
@@ -62,7 +113,9 @@ export function DiscoverScreen({
   const [readers, setReaders] = useState<DiscoverableReader[]>([]);
   const [isLoadingReaders, setIsLoadingReaders] = useState(true);
   const [readerError, setReaderError] = useState<string | null>(null);
-  const [isActiveBookPanelCollapsed, setIsActiveBookPanelCollapsed] = useState(false);
+  const [isActiveBookPanelCollapsed, setIsActiveBookPanelCollapsed] = useState(true);
+  const [expandedBioReaderIds, setExpandedBioReaderIds] = useState<Set<string>>(new Set());
+  const [overflowingBioReaderIds, setOverflowingBioReaderIds] = useState<Set<string>>(new Set());
   const isFocused = useIsFocused();
   const loadSequenceRef = useRef(0);
   const hasVisibleReadersRef = useRef(false);
@@ -78,8 +131,8 @@ export function DiscoverScreen({
   );
   const readerSections = hasLocationSections
     ? [
-        { data: nearbyReaders, title: 'Nearby readers' },
-        { data: locationUnknownReaders, title: 'Location unknown' },
+        { data: nearbyReaders, title: 'Nearby' },
+        { data: locationUnknownReaders, title: 'Location Unknown' },
       ].filter((section) => section.data.length > 0)
     : [{ data: visibleReaders, title: 'Readers' }];
 
@@ -122,6 +175,7 @@ export function DiscoverScreen({
           active_book_note: reader.active_book_note,
           distance_km: reader.distance_km,
           result_section: reader.result_section,
+          top_books: normalizeDiscoverTopBooks(reader.top_books),
           profiles: {
             id: reader.profile_id,
             display_name: reader.display_name,
@@ -146,6 +200,44 @@ export function DiscoverScreen({
     };
   }, [activeBook.id, refreshKey, userId, isFocused]);
 
+  function expandReaderBio(readerId: string, event?: GestureResponderEvent) {
+    event?.stopPropagation();
+
+    setExpandedBioReaderIds((currentReaderIds) => {
+      const nextReaderIds = new Set(currentReaderIds);
+      nextReaderIds.add(readerId);
+      return nextReaderIds;
+    });
+  }
+
+  function collapseReaderBio(readerId: string, event?: GestureResponderEvent) {
+    event?.stopPropagation();
+
+    setExpandedBioReaderIds((currentReaderIds) => {
+      const nextReaderIds = new Set(currentReaderIds);
+      nextReaderIds.delete(readerId);
+      return nextReaderIds;
+    });
+  }
+
+  function setReaderBioOverflow(readerId: string, isOverflowing: boolean) {
+    setOverflowingBioReaderIds((currentReaderIds) => {
+      if (currentReaderIds.has(readerId) === isOverflowing) {
+        return currentReaderIds;
+      }
+
+      const nextReaderIds = new Set(currentReaderIds);
+
+      if (isOverflowing) {
+        nextReaderIds.add(readerId);
+      } else {
+        nextReaderIds.delete(readerId);
+      }
+
+      return nextReaderIds;
+    });
+  }
+
   return (
     <View style={styles.shellBody}>
       <ActiveBookCard
@@ -166,14 +258,10 @@ export function DiscoverScreen({
 
       {!readerError ? (
         <SectionList
-          ListHeaderComponent={
-            !isLoadingReaders && visibleReaders.length > 0 ? (
-              <Text style={styles.resultsSummaryText}>
-                {visibleReaders.length} also reading this
-              </Text>
-            ) : null
-          }
-          contentContainerStyle={styles.discoverResultsListContent}
+          contentContainerStyle={[
+            styles.discoverResultsListContent,
+            hasLocationSections && styles.discoverResultsListContentFlushTop,
+          ]}
           keyExtractor={(reader) => reader.user_id}
           ListEmptyComponent={
             isLoadingReaders ? (
@@ -193,11 +281,15 @@ export function DiscoverScreen({
           }
           renderSectionHeader={({ section }) =>
             !isLoadingReaders && visibleReaders.length > 0 && hasLocationSections ? (
-              <Text style={styles.resultsSectionTitle}>{section.title}</Text>
+              <View style={styles.resultsSectionHeader}>
+                <Text style={styles.resultsSectionTitle}>{section.title}</Text>
+              </View>
             ) : null
           }
           renderItem={({ item: reader }) => {
             const profile = reader.profiles;
+            const isBioExpanded = expandedBioReaderIds.has(reader.user_id);
+            const isBioOverflowing = overflowingBioReaderIds.has(reader.user_id);
 
             return (
               <Pressable
@@ -207,24 +299,87 @@ export function DiscoverScreen({
                   <ProfileAvatar profile={profile} />
                   <View style={styles.readerCardBody}>
                     <View style={styles.readerCardHeader}>
-                      <Text style={[styles.readerName, styles.readerCardHeaderName]}>
-                        {profile.display_name}
-                        {profile.age ? `, ${profile.age}` : ''}
-                      </Text>
-                      <View style={styles.readerActiveBookStatus}>
-                        {reader.distance_km !== null ? (
-                          <Text style={styles.readerDistanceText}>
-                            {Math.max(1, Math.round(reader.distance_km))} km away
-                          </Text>
+                      <View style={styles.readerNameStatusGroup}>
+                        <Text
+                          style={[
+                            styles.readerName,
+                            reader.distance_km !== null && styles.readerNameWithDistance,
+                          ]}>
+                          {profile.display_name}
+                          {profile.age ? `, ${profile.age}` : ''}
+                        </Text>
+                        {profile.bio ? (
+                          <>
+                            <Text
+                              onTextLayout={(event) =>
+                                setReaderBioOverflow(
+                                  reader.user_id,
+                                  event.nativeEvent.lines.length > 2,
+                                )
+                              }
+                              style={[styles.readerBio, styles.readerBioMeasure]}>
+                              {profile.bio}
+                            </Text>
+                            <Text
+                              numberOfLines={isBioExpanded ? undefined : 2}
+                              style={styles.readerBio}>
+                              {profile.bio}
+                              {isBioExpanded && isBioOverflowing ? (
+                                <Text
+                                  onPress={(event) => collapseReaderBio(reader.user_id, event)}
+                                  style={styles.readerBioReadMore}>
+                                  {' '}
+                                  Read Less
+                                </Text>
+                              ) : null}
+                            </Text>
+                            {!isBioExpanded && isBioOverflowing ? (
+                              <Text
+                                onPress={(event) => expandReaderBio(reader.user_id, event)}
+                                style={styles.readerBioReadMore}>
+                                Read More
+                              </Text>
+                            ) : null}
+                          </>
                         ) : null}
-                        <ActiveBookStatusPill status={reader.active_book_status} />
                       </View>
+                      {reader.distance_km !== null ? (
+                        <Text style={styles.readerDistanceText}>
+                          {Math.max(1, Math.round(reader.distance_km))} km away
+                        </Text>
+                      ) : null}
                     </View>
+                  </View>
+                </View>
+                <View style={styles.discoveryReaderNowReadingSection}>
+                  <Text numberOfLines={1} style={styles.discoveryReaderStatusBookTitle}>
+                    {activeBook.title}
+                  </Text>
+                  <View style={styles.discoveryReaderStatusRow}>
+                    <ActiveBookStatusPill status={reader.active_book_status} />
                   </View>
                 </View>
                 {reader.active_book_note ? (
                   <View style={styles.readerActiveBookNoteBox}>
+                    <Text style={styles.readerActiveBookNoteLabel}>Context:</Text>
                     <Text style={styles.readerActiveBookNoteText}>{reader.active_book_note}</Text>
+                  </View>
+                ) : null}
+                {reader.top_books.length > 0 ? (
+                  <View style={styles.discoveryTopBooksSection}>
+                    <Text style={styles.cardLabel}>Top Book Shelf</Text>
+                    <View style={styles.discoveryTopBookShelf}>
+                      {reader.top_books.map((topBook, index) => (
+                        <View key={topBook.book_id} style={styles.discoveryTopBookCoverSlot}>
+                          <BookCover
+                            coverUrl={topBook.books?.cover_url}
+                            fallback={index + 1}
+                            title={topBook.books?.title}
+                            variant="discoveryShelf"
+                          />
+                        </View>
+                      ))}
+                    </View>
                   </View>
                 ) : null}
               </Pressable>

@@ -443,9 +443,16 @@ export const styles = StyleSheet.create({
     borderColor: palette.line,
     borderRadius: 8,
     borderWidth: 1,
+    gap: 4,
     justifyContent: 'center',
     minHeight: 54,
     padding: 12,
+  },
+  activeBookNoteLabel: {
+    color: palette.mutedInk,
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 14,
   },
   activeBookNoteText: {
     color: palette.mutedInk,
@@ -566,6 +573,14 @@ export const styles = StyleSheet.create({
   },
   activeBookStatusSection: {
     gap: 10,
+  },
+  activeBookContextSection: {
+    gap: 6,
+  },
+  activeBookContextDescription: {
+    color: palette.mutedInk,
+    fontSize: 13,
+    lineHeight: 18,
   },
   activeBookStatusOptions: {
     flexDirection: 'row',
@@ -869,22 +884,24 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 16,
   },
+  discoverResultsListContentFlushTop: {
+    paddingTop: 0,
+  },
   discoverInlineError: {
     marginHorizontal: 24,
     marginTop: 16,
   },
-  resultsSummaryText: {
-    color: palette.mutedInk,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
+  resultsSectionHeader: {
+    backgroundColor: palette.panel,
+    marginHorizontal: -24,
+    paddingHorizontal: 24,
+    paddingVertical: 8,
   },
   resultsSectionTitle: {
     color: palette.ink,
     fontSize: 15,
     fontWeight: '900',
     lineHeight: 20,
-    paddingTop: 4,
   },
   unifiedList: {
     backgroundColor: palette.panel,
@@ -925,6 +942,20 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 12,
+  },
+  discoveryReaderNowReadingSection: {
+    alignItems: 'flex-start',
+    gap: 6,
+  },
+  discoveryReaderStatusRow: {
+    alignItems: 'flex-start',
+  },
+  discoveryReaderStatusBookTitle: {
+    color: palette.ink,
+    fontSize: 13,
+    fontWeight: '800',
+    lineHeight: 18,
+    width: '100%',
   },
   avatarPlaceholder: {
     alignItems: 'center',
@@ -967,29 +998,53 @@ export const styles = StyleSheet.create({
   },
   readerCardHeader: {
     alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: 10,
-    justifyContent: 'space-between',
+    position: 'relative',
   },
-  readerActiveBookStatus: {
-    alignItems: 'flex-end',
+  readerNameStatusGroup: {
+    alignItems: 'flex-start',
     gap: 6,
-    maxWidth: 140,
+    position: 'relative',
+    width: '100%',
   },
   readerActiveBookNoteBox: {
     backgroundColor: '#f6f6f4',
     borderColor: palette.line,
     borderRadius: 8,
     borderWidth: 1,
+    gap: 4,
     padding: 10,
+  },
+  readerActiveBookNoteLabel: {
+    color: palette.mutedInk,
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 14,
   },
   readerActiveBookNoteText: {
     color: palette.mutedInk,
     fontSize: 13,
     lineHeight: 18,
   },
-  readerCardHeaderName: {
-    flex: 1,
+  discoveryTopBooksSection: {
+    gap: 8,
+  },
+  discoveryTopBookShelf: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  discoveryTopBookCoverSlot: {
+    height: 68,
+    width: 44,
+  },
+  discoveryTopBookCoverFrame: {
+    alignItems: 'center',
+    backgroundColor: '#e5e2dc',
+    borderColor: palette.line,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 68,
+    justifyContent: 'center',
+    width: '100%',
   },
   readerName: {
     color: palette.ink,
@@ -997,9 +1052,26 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0,
   },
+  readerNameWithDistance: {
+    paddingRight: 88,
+  },
   readerBio: {
     color: palette.mutedInk,
     fontSize: 14,
+    lineHeight: 20,
+  },
+  readerBioMeasure: {
+    left: 0,
+    opacity: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: -1,
+  },
+  readerBioReadMore: {
+    color: palette.accentDark,
+    fontSize: 14,
+    fontWeight: '700',
     lineHeight: 20,
   },
   readerDistanceText: {
@@ -1007,6 +1079,9 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
   readerBioMuted: {
     color: palette.mutedInk,

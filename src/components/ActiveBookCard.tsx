@@ -104,6 +104,9 @@ export function ActiveBookCard({
 
           {activeBookNote ? (
             <View style={styles.activeBookNoteBox}>
+              {isDiscoverVariant ? (
+                <Text style={styles.activeBookNoteLabel}>Context:</Text>
+              ) : null}
               <Text style={styles.activeBookNoteText}>{activeBookNote}</Text>
             </View>
           ) : null}
