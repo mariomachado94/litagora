@@ -325,7 +325,7 @@ export function MainAppScreen({
               <Tab.Navigator
               initialRouteName="Discover"
               screenOptions={({ route }) => ({
-                animation: 'shift',
+                animation: 'none',
                 headerShown: false,
                 sceneStyle: styles.tabScene,
                 tabBarActiveTintColor: palette.accentDark,
