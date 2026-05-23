@@ -4,6 +4,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -13,12 +14,17 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { ChatListMatch, ChatListRow, Match, Message } from '@/src/types/domain';
+
+type SwipeableControls = {
+  close: () => void;
+};
 
 type ChatsScreenProps = {
   currentUserId: string;
@@ -77,6 +83,10 @@ function formatLatestMessagePreview(match: ChatListMatch, currentUserId: string)
   return `${prefix}${match.latest_message_body}`;
 }
 
+function sumUnreadMatches(matches: ChatListMatch[]) {
+  return matches.reduce((total, match) => total + (match.unread_count ?? 0), 0);
+}
+
 export function ChatsScreen({
   currentUserId,
   onUnreadCountChange,
@@ -86,6 +96,7 @@ export function ChatsScreen({
   const [matches, setMatches] = useState<ChatListMatch[]>([]);
   const [isLoadingMatches, setIsLoadingMatches] = useState(true);
   const [matchError, setMatchError] = useState<string | null>(null);
+  const [removingMatchIds, setRemovingMatchIds] = useState<string[]>([]);
   const isFocused = useIsFocused();
   const loadSequenceRef = useRef(0);
   const hasVisibleMatchesRef = useRef(false);
@@ -121,10 +132,7 @@ export function ChatsScreen({
       }
     } else {
       const normalizedMatches = ((data ?? []) as ChatListRow[]).map(toChatMatch);
-      const unreadCount = normalizedMatches.reduce(
-        (total, match) => total + (match.unread_count ?? 0),
-        0,
-      );
+      const unreadCount = sumUnreadMatches(normalizedMatches);
 
       setMatches(normalizedMatches);
       onUnreadCountChange(unreadCount);
@@ -156,6 +164,60 @@ export function ChatsScreen({
       onOpenMatch({ ...match, unread_count: 0 });
     },
     [matches, onOpenMatch, onUnreadCountChange],
+  );
+
+  const removeMatch = useCallback(
+    async (match: ChatListMatch) => {
+      if (!supabase || removingMatchIds.includes(match.id)) {
+        return;
+      }
+
+      setRemovingMatchIds((currentIds) => [...currentIds, match.id]);
+      setMatchError(null);
+      loadSequenceRef.current += 1;
+
+      const { error } = await supabase.rpc('remove_match', {
+        p_match_id: match.id,
+      });
+
+      setRemovingMatchIds((currentIds) => currentIds.filter((matchId) => matchId !== match.id));
+
+      if (error) {
+        setMatchError(error.message);
+        return;
+      }
+
+      setMatches((currentMatches) => {
+        const nextMatches = currentMatches.filter((currentMatch) => currentMatch.id !== match.id);
+        onUnreadCountChange(sumUnreadMatches(nextMatches));
+        hasVisibleMatchesRef.current = nextMatches.length > 0;
+        return nextMatches;
+      });
+    },
+    [onUnreadCountChange, removingMatchIds],
+  );
+
+  const confirmRemoveMatch = useCallback(
+    (match: ChatListMatch) => {
+      const otherProfile = match.user_a_id === currentUserId ? match.userB : match.userA;
+      const displayName = otherProfile?.display_name ?? 'this reader';
+
+      Alert.alert(
+        'Remove connection?',
+        `This removes your connection with ${displayName} and deletes the chat history for both of you.`,
+        [
+          { style: 'cancel', text: 'Cancel' },
+          {
+            onPress: () => {
+              void removeMatch(match);
+            },
+            style: 'destructive',
+            text: 'Remove',
+          },
+        ],
+      );
+    },
+    [currentUserId, removeMatch],
   );
 
   useEffect(() => {
@@ -193,31 +255,62 @@ export function ChatsScreen({
           style={styles.shellBody}>
           {matches.map((match) => {
             const otherProfile = match.user_a_id === currentUserId ? match.userB : match.userA;
+            const isRemovingMatch = removingMatchIds.includes(match.id);
+            const renderRemoveAction = (
+              _progress: unknown,
+              _translation: unknown,
+              swipeable: SwipeableControls,
+            ) => (
+              <View style={styles.chatRemoveAction}>
+                <Pressable
+                  disabled={isRemovingMatch}
+                  onPress={() => {
+                    swipeable.close();
+                    confirmRemoveMatch(match);
+                  }}
+                  style={({ pressed }) => [
+                    styles.chatRemoveButton,
+                    pressed ? styles.chatRemoveButtonPressed : null,
+                    isRemovingMatch ? styles.disabled : null,
+                  ]}>
+                  <Text style={styles.chatRemoveButtonText}>
+                    {isRemovingMatch ? 'Removing' : 'Remove Connection'}
+                  </Text>
+                </Pressable>
+              </View>
+            );
 
             return (
-              <Pressable
+              <ReanimatedSwipeable
                 key={match.id}
-                onPress={() => openMatch(match)}
-                style={[styles.readerCard, styles.unifiedReaderCard, styles.unifiedListRow]}>
-                <ProfileAvatar profile={otherProfile} />
-                <View style={styles.readerCardBody}>
-                  <View style={styles.chatListRowHeader}>
-                    <Text numberOfLines={1} style={[styles.readerName, styles.chatListReaderName]}>
-                      {otherProfile?.display_name ?? 'Unknown reader'}
+                overshootRight={false}
+                renderRightActions={renderRemoveAction}>
+                <Pressable
+                  disabled={isRemovingMatch}
+                  onPress={() => openMatch(match)}
+                  style={[styles.readerCard, styles.unifiedReaderCard, styles.unifiedListRow]}>
+                  <ProfileAvatar profile={otherProfile} />
+                  <View style={styles.readerCardBody}>
+                    <View style={styles.chatListRowHeader}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.readerName, styles.chatListReaderName]}>
+                        {otherProfile?.display_name ?? 'Unknown reader'}
+                      </Text>
+                      {(match.unread_count ?? 0) > 0 ? (
+                        <View style={styles.chatUnreadBadge}>
+                          <Text style={styles.chatUnreadBadgeText}>
+                            {(match.unread_count ?? 0) > 9 ? '9+' : match.unread_count}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text numberOfLines={1} style={styles.readerBio}>
+                      {formatLatestMessagePreview(match, currentUserId)}
                     </Text>
-                    {(match.unread_count ?? 0) > 0 ? (
-                      <View style={styles.chatUnreadBadge}>
-                        <Text style={styles.chatUnreadBadgeText}>
-                          {(match.unread_count ?? 0) > 9 ? '9+' : match.unread_count}
-                        </Text>
-                      </View>
-                    ) : null}
                   </View>
-                  <Text numberOfLines={1} style={styles.readerBio}>
-                    {formatLatestMessagePreview(match, currentUserId)}
-                  </Text>
-                </View>
-              </Pressable>
+                </Pressable>
+              </ReanimatedSwipeable>
             );
           })}
         </ScrollView>

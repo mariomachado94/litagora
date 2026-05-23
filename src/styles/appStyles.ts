@@ -1112,6 +1112,30 @@ export const styles = StyleSheet.create({
     fontWeight: '900',
     lineHeight: 14,
   },
+  chatRemoveAction: {
+    alignItems: 'stretch',
+    backgroundColor: '#b42318',
+    borderBottomColor: palette.line,
+    borderBottomWidth: 1,
+    justifyContent: 'center',
+    width: 148,
+  },
+  chatRemoveButton: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  chatRemoveButtonPressed: {
+    opacity: 0.75,
+  },
+  chatRemoveButtonText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '900',
+    lineHeight: 17,
+    textAlign: 'center',
+  },
   markdownContent: {
     backgroundColor: palette.panel,
     borderColor: palette.line,
