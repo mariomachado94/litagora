@@ -1,7 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
-import { useState } from 'react';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -18,6 +19,7 @@ import Slider from '@react-native-community/slider';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { supabase } from '@/src/lib/supabase';
 import { uploadProfilePhoto } from '@/src/lib/profilePhotos';
+import { normalizeCompactText } from '@/src/lib/textNormalization';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { Profile } from '@/src/types/domain';
@@ -25,6 +27,7 @@ import { Profile } from '@/src/types/domain';
 const defaultRadiusKm = 25;
 const minimumRadiusKm = 5;
 const maximumRadiusKm = 100;
+const profileBioCharacterLimit = 160;
 
 type ProfileEditScreenProps = {
   onCancel: () => void;
@@ -54,6 +57,11 @@ export function ProfileEditScreen({
   profile,
   userId,
 }: ProfileEditScreenProps) {
+  const headerHeight = useHeaderHeight();
+  const scrollViewRef = useRef<ScrollView | null>(null);
+  const formLayoutYRef = useRef(0);
+  const bioInputLayoutYRef = useRef(0);
+  const bioInputScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [age, setAge] = useState(profile.age ? String(profile.age) : '');
   const [bio, setBio] = useState(profile.bio ?? '');
@@ -69,6 +77,31 @@ export function ProfileEditScreen({
   } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (bioInputScrollTimeoutRef.current) {
+        clearTimeout(bioInputScrollTimeoutRef.current);
+      }
+    },
+    [],
+  );
+
+  function scrollBioInputIntoView() {
+    if (bioInputScrollTimeoutRef.current) {
+      clearTimeout(bioInputScrollTimeoutRef.current);
+    }
+
+    bioInputScrollTimeoutRef.current = setTimeout(() => {
+      const bioInputScrollY = formLayoutYRef.current + bioInputLayoutYRef.current;
+
+      scrollViewRef.current?.scrollTo({
+        animated: true,
+        y: Math.max(0, bioInputScrollY - 140),
+      });
+      bioInputScrollTimeoutRef.current = null;
+    }, 250);
+  }
 
   async function choosePhoto() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -159,7 +192,7 @@ export function ProfileEditScreen({
     }
 
     const normalizedDisplayName = displayName.trim();
-    const normalizedBio = bio.trim();
+    const normalizedBio = normalizeCompactText(bio);
     const normalizedAge = age.trim();
     const parsedAge = normalizedAge ? Number.parseInt(normalizedAge, 10) : null;
 
@@ -173,8 +206,8 @@ export function ProfileEditScreen({
       return;
     }
 
-    if (normalizedBio.length > 160) {
-      setErrorMessage('Bio must be 160 characters or fewer.');
+    if (normalizedBio.length > profileBioCharacterLimit) {
+      setErrorMessage(`Bio must be ${profileBioCharacterLimit} characters or fewer.`);
       return;
     }
 
@@ -246,12 +279,18 @@ export function ProfileEditScreen({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+        contentContainerStyle={[
+          styles.insetScrollContentWithTopSpacing,
+          styles.profileEditKeyboardScrollContent,
+        ]}
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
+        ref={scrollViewRef}
         style={styles.shellBody}>
         <View style={styles.profilePhotoEditPanel}>
           {photoUrl ? (
@@ -266,7 +305,11 @@ export function ProfileEditScreen({
           </Pressable>
         </View>
 
-        <View style={styles.form}>
+        <View
+          onLayout={(event) => {
+            formLayoutYRef.current = event.nativeEvent.layout.y;
+          }}
+          style={styles.form}>
           <TextInput
             autoCapitalize="words"
             onChangeText={(value) => {
@@ -289,18 +332,30 @@ export function ProfileEditScreen({
             style={styles.input}
             value={age}
           />
-          <TextInput
-            maxLength={160}
-            multiline
-            onChangeText={(value) => {
-              setBio(value);
-              setErrorMessage(null);
+          <View
+            onLayout={(event) => {
+              bioInputLayoutYRef.current = event.nativeEvent.layout.y;
             }}
-            placeholder="Short bio"
-            placeholderTextColor={palette.mutedInk}
-            style={[styles.input, styles.textArea]}
-            value={bio}
-          />
+            style={styles.characterCountInputShell}>
+            <TextInput
+              maxLength={profileBioCharacterLimit}
+              multiline
+              onChangeText={(value) => {
+                setBio(value);
+                setErrorMessage(null);
+              }}
+              onFocus={scrollBioInputIntoView}
+              placeholder="Short bio"
+              placeholderTextColor={palette.mutedInk}
+              style={[styles.input, styles.textArea]}
+              value={bio}
+            />
+            <View pointerEvents="none" style={styles.inputCharacterCountOverlay}>
+              <Text style={styles.inputCharacterCountText}>
+                {profileBioCharacterLimit - bio.length}
+              </Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.locationSettingsCard}>

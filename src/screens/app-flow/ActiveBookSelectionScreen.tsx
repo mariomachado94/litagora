@@ -17,10 +17,13 @@ import { Screen } from '@/src/components/Screen';
 import { activeBookStatuses, defaultActiveBookStatus } from '@/src/lib/activeBookStatus';
 import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
 import { supabase } from '@/src/lib/supabase';
+import { normalizeCompactText } from '@/src/lib/textNormalization';
 import { useBookSearch } from '@/src/lib/useBookSearch';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { ActiveBookProfile, ActiveBookStatus, Book, SeedBook } from '@/src/types/domain';
+
+const activeBookNoteCharacterLimit = 160;
 
 type ActiveBookPickerProps = {
   bodyText: string;
@@ -88,7 +91,7 @@ function ActiveBookPicker({
 
     setIsSaving(true);
     setErrorMessage(null);
-    const normalizedNote = activeBookNote.trim();
+    const normalizedNote = normalizeCompactText(activeBookNote);
 
     const { data: book, error: bookError } = await supabase
       .from('books')
@@ -260,9 +263,10 @@ function ActiveBookPicker({
       <View
         onLayout={(event) => {
           onContextInputLayout?.(event.nativeEvent.layout.y);
-        }}>
+        }}
+        style={styles.characterCountInputShell}>
         <TextInput
-          maxLength={160}
+          maxLength={activeBookNoteCharacterLimit}
           multiline
           onChangeText={(value) => {
             setActiveBookNote(value);
@@ -274,6 +278,11 @@ function ActiveBookPicker({
           style={[styles.input, styles.activeBookNoteInput]}
           value={activeBookNote}
         />
+        <View pointerEvents="none" style={styles.inputCharacterCountOverlay}>
+          <Text style={styles.inputCharacterCountText}>
+            {activeBookNoteCharacterLimit - activeBookNote.length}
+          </Text>
+        </View>
       </View>
 
       {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}

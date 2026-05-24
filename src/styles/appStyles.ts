@@ -259,8 +259,23 @@ export const styles = StyleSheet.create({
   },
   textArea: {
     minHeight: 104,
+    paddingBottom: 30,
     paddingTop: 14,
     textAlignVertical: 'top',
+  },
+  characterCountInputShell: {
+    position: 'relative',
+  },
+  inputCharacterCountOverlay: {
+    bottom: 8,
+    position: 'absolute',
+    right: 12,
+  },
+  inputCharacterCountText: {
+    color: palette.mutedInk,
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 14,
   },
   actions: {
     gap: 12,
@@ -598,10 +613,14 @@ export const styles = StyleSheet.create({
   },
   activeBookNoteInput: {
     minHeight: 84,
+    paddingBottom: 30,
     paddingTop: 14,
     textAlignVertical: 'top',
   },
   activeBookKeyboardScrollContent: {
+    paddingBottom: 112,
+  },
+  profileEditKeyboardScrollContent: {
     paddingBottom: 112,
   },
   topBooksCard: {

@@ -11,9 +11,12 @@ import {
 
 import { Screen } from '@/src/components/Screen';
 import { supabase } from '@/src/lib/supabase';
+import { normalizeCompactText } from '@/src/lib/textNormalization';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { Profile } from '@/src/types/domain';
+
+const profileBioCharacterLimit = 160;
 
 type ProfileSetupScreenProps = {
   email: string;
@@ -40,7 +43,7 @@ export function ProfileSetupScreen({
     }
 
     const normalizedDisplayName = displayName.trim();
-    const normalizedBio = bio.trim();
+    const normalizedBio = normalizeCompactText(bio);
     const normalizedAge = age.trim();
     const parsedAge = normalizedAge ? Number.parseInt(normalizedAge, 10) : null;
 
@@ -54,8 +57,8 @@ export function ProfileSetupScreen({
       return;
     }
 
-    if (normalizedBio.length > 160) {
-      setErrorMessage('Bio must be 160 characters or fewer.');
+    if (normalizedBio.length > profileBioCharacterLimit) {
+      setErrorMessage(`Bio must be ${profileBioCharacterLimit} characters or fewer.`);
       return;
     }
 
@@ -121,17 +124,25 @@ export function ProfileSetupScreen({
             style={styles.input}
             value={age}
           />
-          <TextInput
-            multiline
-            onChangeText={(value) => {
-              setBio(value);
-              setErrorMessage(null);
-            }}
-            placeholder="Short bio"
-            placeholderTextColor={palette.mutedInk}
-            style={[styles.input, styles.textArea]}
-            value={bio}
-          />
+          <View style={styles.characterCountInputShell}>
+            <TextInput
+              maxLength={profileBioCharacterLimit}
+              multiline
+              onChangeText={(value) => {
+                setBio(value);
+                setErrorMessage(null);
+              }}
+              placeholder="Short bio"
+              placeholderTextColor={palette.mutedInk}
+              style={[styles.input, styles.textArea]}
+              value={bio}
+            />
+            <View pointerEvents="none" style={styles.inputCharacterCountOverlay}>
+              <Text style={styles.inputCharacterCountText}>
+                {profileBioCharacterLimit - bio.length}
+              </Text>
+            </View>
+          </View>
         </View>
 
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
