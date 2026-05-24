@@ -601,6 +601,9 @@ export const styles = StyleSheet.create({
     paddingTop: 14,
     textAlignVertical: 'top',
   },
+  activeBookKeyboardScrollContent: {
+    paddingBottom: 112,
+  },
   topBooksCard: {
     backgroundColor: palette.panel,
     borderColor: palette.line,

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -26,6 +27,8 @@ type ActiveBookPickerProps = {
   initialActiveBookProfile?: ActiveBookProfile & { books: Book };
   userId: string;
   onCancel: () => void;
+  onContextInputFocus?: () => void;
+  onContextInputLayout?: (layoutY: number) => void;
   onActiveBookSelected: (activeBookProfile: ActiveBookProfile) => void;
 };
 
@@ -34,6 +37,8 @@ function ActiveBookPicker({
   initialActiveBookProfile,
   userId,
   onCancel,
+  onContextInputFocus,
+  onContextInputLayout,
   onActiveBookSelected,
 }: ActiveBookPickerProps) {
   const [selectedBook, setSelectedBook] = useState<SeedBook | null>(
@@ -252,18 +257,24 @@ function ActiveBookPicker({
         </Text>
       </View>
 
-      <TextInput
-        maxLength={160}
-        multiline
-        onChangeText={(value) => {
-          setActiveBookNote(value);
-          setErrorMessage(null);
-        }}
-        placeholder="Rereading this for the second time. I just love it!"
-        placeholderTextColor={palette.mutedInk}
-        style={[styles.input, styles.activeBookNoteInput]}
-        value={activeBookNote}
-      />
+      <View
+        onLayout={(event) => {
+          onContextInputLayout?.(event.nativeEvent.layout.y);
+        }}>
+        <TextInput
+          maxLength={160}
+          multiline
+          onChangeText={(value) => {
+            setActiveBookNote(value);
+            setErrorMessage(null);
+          }}
+          onFocus={onContextInputFocus}
+          placeholder="Rereading this for the second time. I just love it!"
+          placeholderTextColor={palette.mutedInk}
+          style={[styles.input, styles.activeBookNoteInput]}
+          value={activeBookNote}
+        />
+      </View>
 
       {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
@@ -292,27 +303,74 @@ type ActiveBookSelectionScreenProps = {
   onSignOut: () => void;
 };
 
+function useActiveBookContextScroll() {
+  const scrollViewRef = useRef<ScrollView | null>(null);
+  const contextInputLayoutYRef = useRef(0);
+  const contextInputScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (contextInputScrollTimeoutRef.current) {
+        clearTimeout(contextInputScrollTimeoutRef.current);
+      }
+    },
+    [],
+  );
+
+  function scrollContextInputIntoView() {
+    if (contextInputScrollTimeoutRef.current) {
+      clearTimeout(contextInputScrollTimeoutRef.current);
+    }
+
+    contextInputScrollTimeoutRef.current = setTimeout(() => {
+      scrollViewRef.current?.scrollTo({
+        animated: true,
+        y: Math.max(0, contextInputLayoutYRef.current - 140),
+      });
+      contextInputScrollTimeoutRef.current = null;
+    }, 250);
+  }
+
+  return {
+    onContextInputFocus: scrollContextInputIntoView,
+    onContextInputLayout: (layoutY: number) => {
+      contextInputLayoutYRef.current = layoutY;
+    },
+    scrollViewRef,
+  };
+}
+
 export function ActiveBookSelectionScreen({
   displayName,
   userId,
   onActiveBookSelected,
   onSignOut,
 }: ActiveBookSelectionScreenProps) {
+  const { onContextInputFocus, onContextInputLayout, scrollViewRef } =
+    useActiveBookContextScroll();
+
   return (
     <Screen style={styles.onboardingFlowContainer}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.shellBody}>
         <ScrollView
           automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-          contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+          contentContainerStyle={[
+            styles.insetScrollContentWithTopSpacing,
+            styles.activeBookKeyboardScrollContent,
+          ]}
+          keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
+          ref={scrollViewRef}
           style={styles.shellBody}>
           <ActiveBookPicker
             bodyText={`Hi ${displayName}. This book controls who you can discover first.`}
             userId={userId}
             onActiveBookSelected={onActiveBookSelected}
             onCancel={onSignOut}
+            onContextInputFocus={onContextInputFocus}
+            onContextInputLayout={onContextInputLayout}
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -333,14 +391,24 @@ export function ActiveBookChangeScreen({
   onCancel,
   onActiveBookSelected,
 }: ActiveBookChangeScreenProps) {
+  const headerHeight = useHeaderHeight();
+  const { onContextInputFocus, onContextInputLayout, scrollViewRef } =
+    useActiveBookContextScroll();
+
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+        contentContainerStyle={[
+          styles.insetScrollContentWithTopSpacing,
+          styles.activeBookKeyboardScrollContent,
+        ]}
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
+        ref={scrollViewRef}
         style={styles.shellBody}>
         <ActiveBookPicker
           bodyText="This book will be used to find other readers in Discovery"
@@ -348,6 +416,8 @@ export function ActiveBookChangeScreen({
           userId={userId}
           onActiveBookSelected={onActiveBookSelected}
           onCancel={onCancel}
+          onContextInputFocus={onContextInputFocus}
+          onContextInputLayout={onContextInputLayout}
         />
       </ScrollView>
     </KeyboardAvoidingView>
