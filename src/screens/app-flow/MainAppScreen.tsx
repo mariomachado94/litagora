@@ -285,7 +285,7 @@ export function MainAppScreen({
   }, [refreshChatState, userId]);
 
   return (
-    <Screen fullBleed>
+    <Screen edges={['left', 'right', 'bottom']} fullBleed>
       <Stack.Navigator
         screenOptions={{
           contentStyle: styles.stackContent,
