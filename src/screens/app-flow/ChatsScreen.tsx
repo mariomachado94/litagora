@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -341,7 +340,6 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
-  const headerHeight = useHeaderHeight();
   const messagesScrollRef = useRef<ScrollView>(null);
   const shouldScrollToBottomRef = useRef(false);
 
@@ -526,7 +524,6 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
       <ScrollView
         contentContainerStyle={styles.messagesListContent}
