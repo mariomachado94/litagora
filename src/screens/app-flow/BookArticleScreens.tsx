@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -206,17 +205,14 @@ type ArticleEditorScreenProps = {
   onDone: () => void;
 };
 
-type ArticleEditorSelection = {
-  end: number;
-  start: number;
-};
-
-type ArticleEditorHistoryEntry = {
-  bodyMarkdown: string;
-  selection: ArticleEditorSelection;
-};
-
-const articleEditorHistoryLimit = 100;
+const articleFormattingExamples = [
+  '# Heading',
+  '## Subheading',
+  '**bold**',
+  '*italic*',
+  '- bullet',
+  '> quote',
+];
 
 export function ArticleEditorScreen({
   article,
@@ -231,16 +227,12 @@ export function ArticleEditorScreen({
   const editorScrollViewRef = useRef<ScrollView | null>(null);
   const inputLayoutYRef = useRef(0);
   const inputScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [bodyMarkdown, setBodyMarkdown] = useState(article?.body_markdown ?? '');
-  const [selection, setSelection] = useState<ArticleEditorSelection>({ start: 0, end: 0 });
-  const [undoStack, setUndoStack] = useState<ArticleEditorHistoryEntry[]>([]);
-  const [redoStack, setRedoStack] = useState<ArticleEditorHistoryEntry[]>([]);
-  const [isEditorSessionActive, setIsEditorSessionActive] = useState(false);
+  const initialBodyMarkdown = article?.body_markdown ?? '';
+  const latestBodyMarkdownRef = useRef(initialBodyMarkdown);
+  const [previewMarkdown, setPreviewMarkdown] = useState(initialBodyMarkdown);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const canUndo = undoStack.length > 0;
-  const canRedo = redoStack.length > 0;
 
   useEffect(
     () => () => {
@@ -251,103 +243,10 @@ export function ArticleEditorScreen({
     [],
   );
 
-  function isSameHistoryEntry(first: ArticleEditorHistoryEntry, second: ArticleEditorHistoryEntry) {
-    return (
-      first.bodyMarkdown === second.bodyMarkdown &&
-      first.selection.start === second.selection.start &&
-      first.selection.end === second.selection.end
-    );
-  }
-
-  function rememberEditorState() {
-    const currentEntry = { bodyMarkdown, selection };
-
-    setUndoStack((currentUndoStack) => {
-      const lastEntry = currentUndoStack[currentUndoStack.length - 1];
-
-      if (lastEntry && isSameHistoryEntry(lastEntry, currentEntry)) {
-        return currentUndoStack;
-      }
-
-      const nextUndoStack = [...currentUndoStack, currentEntry];
-
-      return nextUndoStack.length > articleEditorHistoryLimit
-        ? nextUndoStack.slice(nextUndoStack.length - articleEditorHistoryLimit)
-        : nextUndoStack;
-    });
-    setRedoStack([]);
-  }
-
-  function restoreEditorState(entry: ArticleEditorHistoryEntry) {
-    setBodyMarkdown(entry.bodyMarkdown);
-    setSelection(entry.selection);
-    setErrorMessage(null);
-  }
-
-  function undoEditorChange() {
-    const previousEntry = undoStack[undoStack.length - 1];
-
-    if (!previousEntry) {
-      return;
-    }
-
-    setUndoStack(undoStack.slice(0, -1));
-    setRedoStack([
-      { bodyMarkdown, selection },
-      ...redoStack.slice(0, articleEditorHistoryLimit - 1),
-    ]);
-    restoreEditorState(previousEntry);
-  }
-
-  function redoEditorChange() {
-    const nextEntry = redoStack[0];
-
-    if (!nextEntry) {
-      return;
-    }
-
-    const nextUndoStack = [...undoStack, { bodyMarkdown, selection }];
-
-    setUndoStack(
-      nextUndoStack.length > articleEditorHistoryLimit
-        ? nextUndoStack.slice(nextUndoStack.length - articleEditorHistoryLimit)
-        : nextUndoStack,
-    );
-    setRedoStack(redoStack.slice(1));
-    restoreEditorState(nextEntry);
-  }
-
   function updateBodyMarkdown(value: string) {
-    if (value === bodyMarkdown) {
-      return;
-    }
-
-    rememberEditorState();
-    setBodyMarkdown(value);
+    latestBodyMarkdownRef.current = value;
+    setPreviewMarkdown(value);
     setErrorMessage(null);
-  }
-
-  function insertMarkdown(before: string, after = '', placeholder = '') {
-    const selectedText = bodyMarkdown.slice(selection.start, selection.end);
-    const replacement = `${before}${selectedText || placeholder}${after}`;
-    const nextBody =
-      bodyMarkdown.slice(0, selection.start) + replacement + bodyMarkdown.slice(selection.end);
-    const nextCursor = selection.start + replacement.length;
-
-    rememberEditorState();
-    setBodyMarkdown(nextBody);
-    setSelection({ start: nextCursor, end: nextCursor });
-  }
-
-  function insertLine(prefix: string) {
-    const insertion = bodyMarkdown && !bodyMarkdown.endsWith('\n') ? `\n${prefix}` : prefix;
-    const nextBody =
-      bodyMarkdown.slice(0, selection.start) + insertion + bodyMarkdown.slice(selection.end);
-    const nextCursor = selection.start + insertion.length;
-
-    rememberEditorState();
-    setBodyMarkdown(nextBody);
-    setSelection({ start: nextCursor, end: nextCursor });
   }
 
   function scrollInputIntoView() {
@@ -364,14 +263,8 @@ export function ArticleEditorScreen({
     }, 250);
   }
 
-  function startEditorSession() {
-    setIsEditorSessionActive(true);
+  function scrollEditorOnFocus() {
     scrollInputIntoView();
-  }
-
-  function dismissEditorKeyboard() {
-    Keyboard.dismiss();
-    setIsEditorSessionActive(false);
   }
 
   async function saveArticle() {
@@ -382,7 +275,7 @@ export function ArticleEditorScreen({
       articleId: article?.id,
       authorId: userId,
       bookId: book.id,
-      bodyMarkdown,
+      bodyMarkdown: latestBodyMarkdownRef.current,
     });
 
     setIsSaving(false);
@@ -438,7 +331,7 @@ export function ArticleEditorScreen({
             <Text style={styles.cardMeta}>{book.author ?? 'Unknown author'}</Text>
           </View>
         </View>
-        <MarkdownContent markdown={bodyMarkdown} />
+        <MarkdownContent markdown={previewMarkdown} />
       </ScrollView>
     );
   }
@@ -467,25 +360,51 @@ export function ArticleEditorScreen({
           </View>
         </View>
 
+        <View style={styles.articleFormattingPanel}>
+          <Text style={styles.cardLabel}>Formatting</Text>
+          <View style={styles.articleFormattingExamples}>
+            {articleFormattingExamples.map((example) => (
+              <View key={example} style={styles.articleFormattingExample}>
+                <Text style={styles.articleFormattingExampleText}>{example}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.articleEditorActionRow}>
+          <Pressable
+            accessibilityLabel="Save article"
+            disabled={isSaving || isDeleting}
+            onPress={saveArticle}
+            style={[styles.articleEditorSaveButton, (isSaving || isDeleting) && styles.disabled]}>
+            <View style={styles.buttonContent}>
+              {isSaving ? (
+                <ActivityIndicator color="#ffffff" size="small" />
+              ) : (
+                <Ionicons color="#ffffff" name="save-outline" size={18} />
+              )}
+              <Text style={styles.buttonText}>Save</Text>
+            </View>
+          </Pressable>
+        </View>
+
         <View onLayout={(event) => {
           inputLayoutYRef.current = event.nativeEvent.layout.y;
         }}>
           <TextInput
+            defaultValue={initialBodyMarkdown}
             multiline
             onChangeText={updateBodyMarkdown}
-            onFocus={startEditorSession}
-            onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
+            onFocus={scrollEditorOnFocus}
             placeholder="Write your article..."
             placeholderTextColor={palette.mutedInk}
             scrollEnabled
-            selection={selection}
             style={[styles.input, styles.articleEditorInput, { maxHeight: editorMaxHeight }]}
             textAlignVertical="top"
-            value={bodyMarkdown}
           />
         </View>
 
-        <MarkdownContent markdown={bodyMarkdown || 'Preview will appear here.'} />
+        <MarkdownContent markdown={previewMarkdown || 'Preview will appear here.'} />
 
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
@@ -503,98 +422,6 @@ export function ArticleEditorScreen({
           </View>
         ) : null}
       </ScrollView>
-      <View style={styles.articleToolbar}>
-        <ScrollView
-          contentContainerStyle={styles.articleToolbarEditControls}
-          horizontal
-          keyboardShouldPersistTaps="handled"
-          showsHorizontalScrollIndicator={false}
-          style={styles.articleToolbarEditScroll}>
-          <Pressable
-            accessibilityLabel="Undo article edit"
-            disabled={!isEditorSessionActive || !canUndo}
-            onPress={undoEditorChange}
-            style={[
-              styles.articleToolbarButton,
-              (!isEditorSessionActive || !canUndo) && styles.disabled,
-            ]}>
-            <Ionicons color={palette.accentDark} name="arrow-undo" size={18} />
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Redo article edit"
-            disabled={!isEditorSessionActive || !canRedo}
-            onPress={redoEditorChange}
-            style={[
-              styles.articleToolbarButton,
-              (!isEditorSessionActive || !canRedo) && styles.disabled,
-            ]}>
-            <Ionicons color={palette.accentDark} name="arrow-redo" size={18} />
-          </Pressable>
-          <Pressable
-            disabled={!isEditorSessionActive}
-            onPress={() => insertLine('# ')}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Text style={styles.articleToolbarButtonText}>H1</Text>
-          </Pressable>
-          <Pressable
-            disabled={!isEditorSessionActive}
-            onPress={() => insertLine('## ')}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Text style={styles.articleToolbarButtonText}>H2</Text>
-          </Pressable>
-          <Pressable
-            disabled={!isEditorSessionActive}
-            onPress={() => insertMarkdown('**', '**', 'bold text')}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Text style={styles.articleToolbarButtonText}>B</Text>
-          </Pressable>
-          <Pressable
-            disabled={!isEditorSessionActive}
-            onPress={() => insertMarkdown('*', '*', 'italic text')}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Text style={styles.articleToolbarButtonText}>I</Text>
-          </Pressable>
-          <Pressable
-            disabled={!isEditorSessionActive}
-            onPress={() => insertLine('- ')}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Text style={styles.articleToolbarButtonText}>•</Text>
-          </Pressable>
-          <Pressable
-            disabled={!isEditorSessionActive}
-            onPress={() => insertLine('> ')}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Text style={styles.articleToolbarButtonText}>“”</Text>
-          </Pressable>
-        </ScrollView>
-        <View style={styles.articleToolbarTrailingActions}>
-          <Pressable
-            accessibilityLabel="Save article"
-            disabled={isSaving || isDeleting}
-            onPress={saveArticle}
-            style={[
-              styles.articleToolbarButton,
-              styles.articleToolbarSaveButton,
-              (isSaving || isDeleting) && styles.disabled,
-            ]}>
-            <View style={styles.articleToolbarSaveContent}>
-              {isSaving ? (
-                <ActivityIndicator color="#ffffff" size="small" />
-              ) : (
-                <Ionicons color="#ffffff" name="save-outline" size={16} />
-              )}
-              <Text style={styles.articleToolbarSaveButtonText}>Save</Text>
-            </View>
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Dismiss keyboard"
-            disabled={!isEditorSessionActive}
-            onPress={dismissEditorKeyboard}
-            style={[styles.articleToolbarButton, !isEditorSessionActive && styles.disabled]}>
-            <Ionicons color={palette.accentDark} name="chevron-down" size={18} />
-          </Pressable>
-        </View>
-      </View>
     </KeyboardAvoidingView>
   );
 }

@@ -770,63 +770,46 @@ export const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   articleEditorScrollContent: {
-    paddingBottom: 112,
+    paddingBottom: 32,
   },
-  articleToolbar: {
-    alignItems: 'center',
-    backgroundColor: palette.chrome,
-    borderTopColor: palette.line,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: 10,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  articleToolbarEditScroll: {
-    flex: 1,
-  },
-  articleToolbarEditControls: {
-    gap: 8,
-    paddingRight: 2,
-  },
-  articleToolbarTrailingActions: {
-    flexDirection: 'row',
-    flexShrink: 0,
-    gap: 8,
-  },
-  articleToolbarButton: {
-    alignItems: 'center',
+  articleFormattingPanel: {
+    backgroundColor: palette.panel,
     borderColor: palette.line,
     borderRadius: 8,
     borderWidth: 1,
-    minHeight: 36,
-    minWidth: 42,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
+    gap: 10,
+    padding: 14,
   },
-  articleToolbarSaveButton: {
-    backgroundColor: palette.accent,
-    borderColor: palette.accent,
-    minWidth: 82,
-  },
-  articleToolbarSaveContent: {
-    alignItems: 'center',
+  articleFormattingExamples: {
     flexDirection: 'row',
-    gap: 6,
-    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  articleToolbarSaveButtonText: {
-    color: '#ffffff',
-    fontSize: 14,
+  articleFormattingExample: {
+    backgroundColor: palette.chrome,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  articleFormattingExampleText: {
+    color: palette.accentDark,
+    fontSize: 13,
     fontWeight: '800',
     lineHeight: 18,
   },
-  articleToolbarButtonText: {
-    color: palette.accentDark,
-    fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 18,
+  articleEditorActionRow: {
+    alignItems: 'stretch',
+    flexDirection: 'row',
+  },
+  articleEditorSaveButton: {
+    alignItems: 'center',
+    backgroundColor: palette.accent,
+    borderRadius: 8,
+    flex: 1,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   articleEditorMeta: {
     backgroundColor: palette.panel,
