@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -221,7 +220,6 @@ export function ArticleEditorScreen({
   onDone,
   userId,
 }: ArticleEditorScreenProps) {
-  const headerHeight = useHeaderHeight();
   const { height: windowHeight } = useWindowDimensions();
   const editorMaxHeight = Math.min(320, Math.round(windowHeight * 0.42));
   const editorScrollViewRef = useRef<ScrollView | null>(null);
@@ -339,7 +337,6 @@ export function ArticleEditorScreen({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}

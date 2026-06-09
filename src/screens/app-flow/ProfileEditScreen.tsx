@@ -1,7 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -57,7 +56,6 @@ export function ProfileEditScreen({
   profile,
   userId,
 }: ProfileEditScreenProps) {
-  const headerHeight = useHeaderHeight();
   const scrollViewRef = useRef<ScrollView | null>(null);
   const formLayoutYRef = useRef(0);
   const bioInputLayoutYRef = useRef(0);
@@ -280,7 +278,6 @@ export function ProfileEditScreen({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}

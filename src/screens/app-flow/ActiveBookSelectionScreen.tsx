@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -400,14 +399,12 @@ export function ActiveBookChangeScreen({
   onCancel,
   onActiveBookSelected,
 }: ActiveBookChangeScreenProps) {
-  const headerHeight = useHeaderHeight();
   const { onContextInputFocus, onContextInputLayout, scrollViewRef } =
     useActiveBookContextScroll();
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={headerHeight}
       style={styles.shellBody}>
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
