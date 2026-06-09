@@ -271,10 +271,10 @@ export function DiscoverScreen({
               </View>
             ) : (
               <View style={styles.emptyPanel}>
-                <Text style={styles.emptyTitle}>No readers here yet.</Text>
+                <Text style={styles.emptyTitle}>No readers for this book yet.</Text>
                 <Text style={styles.emptyStateText}>
-                  When someone else sets {activeBook.title} as their active book, they will appear
-                  here.
+                  When another reader sets {activeBook.title} as their active book, they will show
+                  up here.
                 </Text>
               </View>
             )
@@ -385,7 +385,7 @@ export function DiscoverScreen({
               </Pressable>
             );
           }}
-          sections={isLoadingReaders && visibleReaders.length === 0 ? [] : readerSections}
+          sections={visibleReaders.length === 0 ? [] : readerSections}
           style={styles.shellBody}
         />
       ) : null}
