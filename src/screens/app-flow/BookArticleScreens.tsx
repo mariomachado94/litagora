@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -220,6 +221,7 @@ export function ArticleEditorScreen({
   onDone,
   userId,
 }: ArticleEditorScreenProps) {
+  const navigation = useNavigation();
   const { height: windowHeight } = useWindowDimensions();
   const editorMaxHeight = Math.min(320, Math.round(windowHeight * 0.42));
   const editorScrollViewRef = useRef<ScrollView | null>(null);
@@ -228,9 +230,11 @@ export function ArticleEditorScreen({
   const initialBodyMarkdown = article?.body_markdown ?? '';
   const latestBodyMarkdownRef = useRef(initialBodyMarkdown);
   const [previewMarkdown, setPreviewMarkdown] = useState(initialBodyMarkdown);
+  const [hasEditedArticle, setHasEditedArticle] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const shouldConfirmExit = !isReadOnly && hasEditedArticle && !isSaving && !isDeleting;
 
   useEffect(
     () => () => {
@@ -241,9 +245,21 @@ export function ArticleEditorScreen({
     [],
   );
 
+  usePreventRemove(shouldConfirmExit, ({ data }) => {
+    Alert.alert('Discard changes?', 'You have unsaved article changes.', [
+      { style: 'cancel', text: 'Keep editing' },
+      {
+        style: 'destructive',
+        text: 'Discard changes',
+        onPress: () => navigation.dispatch(data.action),
+      },
+    ]);
+  });
+
   function updateBodyMarkdown(value: string) {
     latestBodyMarkdownRef.current = value;
     setPreviewMarkdown(value);
+    setHasEditedArticle(true);
     setErrorMessage(null);
   }
 
