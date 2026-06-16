@@ -51,6 +51,48 @@ npm run ios
 npm run android
 ```
 
+## Landing Page
+
+The early-access landing page lives in `landing/`. It is a separate Vite + React app and is not part of the Expo app runtime.
+
+Install dependencies:
+
+```bash
+cd landing
+npm install
+```
+
+Create local environment variables:
+
+```bash
+cp .env.example .env
+```
+
+Fill in the same Supabase project values used by the Expo app:
+
+```bash
+VITE_SUPABASE_URL=<same value as EXPO_PUBLIC_SUPABASE_URL>
+VITE_SUPABASE_ANON_KEY=<same value as EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
+```
+
+Run locally:
+
+```bash
+npm run dev
+```
+
+Build for deployment:
+
+```bash
+npm run build
+```
+
+Before collecting signups against an existing hosted Supabase project, apply:
+
+```bash
+supabase/apply-launch-waitlist.sql
+```
+
 ## Database
 
 The initial schema draft lives in `supabase/schema.sql`. It covers profiles, books, active book state, library books, connection requests, matches, and messages.

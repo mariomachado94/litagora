@@ -135,6 +135,24 @@ create table public.book_articles (
 create index book_articles_author_id_idx
   on public.book_articles (author_id, updated_at desc);
 
+create table public.launch_waitlist (
+  id uuid primary key default gen_random_uuid(),
+  email text not null check (position('@' in email) > 1),
+  phone_type text not null check (phone_type in ('iphone', 'android')),
+  planned_book_title text not null check (length(btrim(planned_book_title)) > 0),
+  planned_book_author text,
+  reading_pattern text not null check (
+    reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
+  ),
+  notes text,
+  marketing_consent_at timestamptz not null,
+  source text not null default 'landing',
+  created_at timestamptz not null default now()
+);
+
+create unique index launch_waitlist_email_lower_key
+  on public.launch_waitlist (lower(email));
+
 alter table public.profiles enable row level security;
 alter table public.books enable row level security;
 alter table public.user_book_profiles enable row level security;
@@ -145,6 +163,7 @@ alter table public.messages enable row level security;
 alter table public.chat_read_states enable row level security;
 alter table public.push_tokens enable row level security;
 alter table public.book_articles enable row level security;
+alter table public.launch_waitlist enable row level security;
 
 create or replace function public.accept_connection_request(p_request_id uuid)
 returns uuid
@@ -844,7 +863,19 @@ create policy "users can delete their own book articles"
   to authenticated
   using (auth.uid() = author_id);
 
+create policy "visitors can join launch waitlist"
+  on public.launch_waitlist for insert
+  to anon
+  with check (
+    length(btrim(email)) > 0
+    and phone_type in ('iphone', 'android')
+    and length(btrim(planned_book_title)) > 0
+    and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
+    and marketing_consent_at is not null
+  );
+
 grant usage on schema public to authenticated;
+grant usage on schema public to anon;
 grant usage on schema public to service_role;
 
 grant select, insert, update on public.profiles to authenticated;
@@ -857,6 +888,7 @@ grant select, insert on public.messages to authenticated;
 grant select, insert, update on public.chat_read_states to authenticated;
 grant select, insert, update, delete on public.push_tokens to authenticated;
 grant select, insert, update, delete on public.book_articles to authenticated;
+grant insert on public.launch_waitlist to anon;
 
 grant select on public.profiles to service_role;
 grant select on public.matches to service_role;

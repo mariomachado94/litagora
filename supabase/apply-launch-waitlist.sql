@@ -1,0 +1,52 @@
+create table if not exists public.launch_waitlist (
+  id uuid primary key default gen_random_uuid(),
+  email text not null check (position('@' in email) > 1),
+  phone_type text not null check (phone_type in ('iphone', 'android')),
+  planned_book_title text not null check (length(btrim(planned_book_title)) > 0),
+  planned_book_author text,
+  reading_pattern text not null check (
+    reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
+  ),
+  notes text,
+  marketing_consent_at timestamptz not null,
+  source text not null default 'landing',
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists launch_waitlist_email_lower_key
+  on public.launch_waitlist (lower(email));
+
+alter table public.launch_waitlist
+  add column if not exists reading_pattern text;
+
+update public.launch_waitlist
+set reading_pattern = 'occasional'
+where reading_pattern is null;
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_reading_pattern_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_reading_pattern_check
+  check (reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books'));
+
+alter table public.launch_waitlist
+  alter column reading_pattern set not null;
+
+alter table public.launch_waitlist enable row level security;
+
+drop policy if exists "visitors can join launch waitlist" on public.launch_waitlist;
+
+create policy "visitors can join launch waitlist"
+  on public.launch_waitlist for insert
+  to anon
+  with check (
+    length(btrim(email)) > 0
+    and phone_type in ('iphone', 'android')
+    and length(btrim(planned_book_title)) > 0
+    and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
+    and marketing_consent_at is not null
+  );
+
+grant usage on schema public to anon;
+grant insert on public.launch_waitlist to anon;
