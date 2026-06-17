@@ -1,4 +1,4 @@
-export const PRODUCT_NAME = 'Librarium';
+export const PRODUCT_NAME = 'Litagora';
 
 export const palette = {
   ink: '#191713',

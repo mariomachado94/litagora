@@ -1,4 +1,4 @@
-# Bookie
+# Litagora
 
 Mobile-first MVP for finding someone to talk to about the book you are actively reading.
 

@@ -28,7 +28,7 @@ export function ConfigurationRequired() {
   return (
     <Screen>
       <View style={styles.content}>
-        <Text style={styles.kicker}>Bookie setup</Text>
+        <Text style={styles.kicker}>Litagora setup</Text>
         <Text style={styles.title}>Connect Supabase to continue.</Text>
         <Text style={styles.body}>
           Create a local .env file using .env.example, then add the Supabase project URL and
@@ -94,7 +94,7 @@ export function SignedOutScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.centeredContent}>
-        <Text style={styles.brandTitle}>Bookie</Text>
+        <Text style={styles.brandTitle}>Litagora</Text>
         <Text style={styles.subtitle}>
           Connect with someone currently reading the same book as you
         </Text>

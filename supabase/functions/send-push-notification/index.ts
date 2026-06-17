@@ -79,7 +79,7 @@ Deno.serve(async (request) => {
 
   let recipientId: string | null = null;
   let senderId: string | null = null;
-  let title = 'Bookie';
+  let title = 'Litagora';
   let body = '';
   let data: Record<string, string> = {};
 

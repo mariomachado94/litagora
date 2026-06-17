@@ -1,10 +1,10 @@
-# Bookie Project Overview
+# Litagora Project Overview
 
 This is the product and architecture handoff for a fresh development session. Use `AGENTS.md` first for repo-specific instructions, then use this document for current product and system context.
 
 ## Product
 
-Bookie is a mobile-first app for finding someone to talk to about the book you are currently active on.
+Litagora is a mobile-first app for finding someone to talk to about the book you are currently active on.
 
 The core product loop is:
 
@@ -180,4 +180,4 @@ npx tsc --noEmit
 Current useful git commits:
 
 - `a79946c` - initial Expo/Supabase scaffold.
-- `5ff0b15` - core Bookie flow.
+- `5ff0b15` - core Litagora flow.

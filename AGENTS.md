@@ -1,4 +1,4 @@
-# Bookie Agent Instructions
+# Litagora Agent Instructions
 
 Read this file first in a fresh session.
 
@@ -10,7 +10,7 @@ Read this file first in a fresh session.
 
 ## Project State
 
-Bookie is a mobile-first MVP for finding someone to talk to about the book they are currently active on.
+Litagora is a mobile-first MVP for finding someone to talk to about the book they are currently active on.
 
 The current implemented loop is:
 

@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 
 import { supabase } from '@/src/lib/supabase';
 
-const PUSH_INSTALL_ID_KEY = 'bookie.pushInstallId';
+const PUSH_INSTALL_ID_KEY = 'litagora.pushInstallId';
 
 if (Platform.OS !== 'web' && Constants.appOwnership !== 'expo') {
   Notifications.setNotificationHandler({
