@@ -12,8 +12,9 @@ This file tracks the path from the current Expo app to external TestFlight testi
 - Apple Developer Program: active, already used for an iPhone development build
 - EAS config: `eas.json` has `development`, `preview`, and `production` build profiles
 - Production iOS build profile: `production` with `autoIncrement: true`
-- Submit profile: `submit.production` exists but does not yet include App Store Connect app ID
+- Submit profile: `submit.production.ios.ascAppId` is set to `6783203358`
 - OTA updates: not configured yet; `expo-updates`, `runtimeVersion`, and `updates.url` are not present
+- iOS tablet support is disabled for the first validation build so the MVP is iPhone-scoped.
 
 ## References
 
@@ -34,37 +35,37 @@ Goal: get a valid Litagora build into App Store Connect/TestFlight as quickly as
 - [x] Rename app from Bookie to Litagora.
 - [x] Set iOS bundle ID to `com.mariomachado.litagora`.
 - [x] Keep Expo/EAS slug as `bookie` because the existing EAS project ID is tied to that slug.
-- [ ] Confirm the App Store Connect display name should be `Litagora`.
-- [ ] Confirm `supportsTablet` should remain `true`; switch to `false` before build if the MVP is iPhone-only.
-- [ ] Replace the iOS app icon if the current default Expo icon is still in use. Defer splash/favicon/Android icon polish unless it blocks confidence.
+- [x] Confirm the App Store Connect display name should be `Litagora`.
+- [x] Disable `supportsTablet` for the first validation build because the MVP is iPhone-only.
+- [x] Replace the default Expo iOS app icon. Defer splash/favicon/Android icon polish unless it blocks confidence.
 
 ### App Store Connect
 
 - [x] Apple Developer Program enrollment is complete.
-- [ ] Create or confirm the explicit bundle identifier `com.mariomachado.litagora`.
-- [ ] Create the App Store Connect app record:
+- [x] Create or confirm the explicit bundle identifier `com.mariomachado.litagora`.
+- [x] Create the App Store Connect app record:
   - Name: `Litagora`
   - Platform: iOS
   - Bundle ID: `com.mariomachado.litagora`
-  - SKU: `litagora-ios` or another stable internal SKU
-- [ ] Record the App Store Connect Apple ID (`ascAppId`) after the app record exists.
-- [ ] Add `ascAppId` to `eas.json` under `submit.production.ios.ascAppId`.
+  - SKU: `litagora`
+- [x] Record the App Store Connect Apple ID (`ascAppId`) after the app record exists: `6783203358`.
+- [x] Add `ascAppId` to `eas.json` under `submit.production.ios.ascAppId`.
 - [ ] Complete any Apple agreements, tax, or banking prompts that block uploads or TestFlight access.
 
 ### Backend And Environment
 
-- [ ] Use the current working Supabase project unless there is a concrete reason to create a separate beta project now.
+- [x] Use the current working Supabase project unless there is a concrete reason to create a separate beta project now.
 - [ ] Confirm the target Supabase project has the current schema/patches needed by the app.
 - [ ] Confirm Supabase Auth email signup/signin works for tester accounts.
-- [ ] Configure EAS environment variables for production builds:
+- [x] Configure EAS environment variables for production builds:
   - `EXPO_PUBLIC_SUPABASE_URL`
   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - [ ] Keep `.env` local only.
 
 ### Preflight
 
-- [ ] Run `npm run lint`.
-- [ ] Run `npx tsc --noEmit`.
+- [x] Run `npm run lint`.
+- [x] Run `npx tsc --noEmit`.
 - [ ] Run the app locally against the target Supabase project.
 - [ ] Smoke-test the core loop with at least two accounts:
   - Signup/signin
@@ -78,27 +79,28 @@ Goal: get a valid Litagora build into App Store Connect/TestFlight as quickly as
 
 ### Build And Submit
 
-- [ ] Confirm EAS CLI login and account:
+- [x] Confirm EAS CLI login and account:
 
 ```bash
 npx eas-cli@latest whoami
 ```
 
-- [ ] Run a production iOS build:
+- [x] Run a production iOS build:
 
 ```bash
 npx eas-cli@latest build --platform ios --profile production
 ```
 
-- [ ] Let EAS manage iOS signing credentials unless there is a specific existing certificate/profile to preserve.
-- [ ] Submit the successful production build:
+- Build artifact: https://expo.dev/artifacts/eas/gJwgPVxTX5Tin2UHKD0s1UBTmx8IyXGPiHFvJ9Fl-8c.ipa
+- [x] Let EAS manage iOS signing credentials unless there is a specific existing certificate/profile to preserve.
+- [x] Submit the successful production build:
 
 ```bash
 npx eas-cli@latest submit --platform ios --profile production
 ```
 
-- [ ] Wait for Apple processing to finish.
-- [ ] Resolve any export compliance prompt. Current app config sets `ITSAppUsesNonExemptEncryption` to `false`.
+- [x] Wait for Apple processing to finish.
+- [x] Resolve any export compliance prompt. Current app config sets `ITSAppUsesNonExemptEncryption` to `false`.
 
 ## Gate 2: First Internal And Small External Test
 
@@ -112,10 +114,10 @@ Goal: validate the product loop with a small number of real users, without waiti
   - Contact information
   - Demo account, if Apple cannot self-test signup/signin
   - "What to Test" notes for the current build
-- [ ] Add internal testers in App Store Connect.
-- [ ] Install through TestFlight on at least one real iPhone.
-- [ ] Verify app icon/name, permission prompts, auth, Supabase writes, and chat.
-- [ ] Run a shortened TestFlight smoke test:
+- [x] Add internal testers in App Store Connect.
+- [x] Install through TestFlight on at least one real iPhone.
+- [x] Verify app icon/name, permission prompts, auth, Supabase writes, chat, and notifications on a real iPhone.
+- [x] Run a shortened TestFlight smoke test:
   - Launch fresh install
   - Signup/signin
   - Profile setup
