@@ -1,6 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
-import { Image } from 'expo-image';
-import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,24 +5,28 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import Slider from '@react-native-community/slider';
 
-import { ProfileAvatar } from '@/src/components/ProfileAvatar';
+import { ProfileLocationSettingsCard } from '@/src/components/ProfileLocationSettingsCard';
+import { ProfilePhotoCard } from '@/src/components/ProfilePhotoCard';
+import {
+  defaultRadiusKm,
+  requestCurrentProfileLocation,
+} from '@/src/lib/profileLocation';
 import { supabase } from '@/src/lib/supabase';
-import { uploadProfilePhoto } from '@/src/lib/profilePhotos';
+import {
+  LocalProfilePhoto,
+  pickProfilePhoto,
+  uploadProfilePhoto,
+} from '@/src/lib/profilePhotos';
 import { normalizeCompactText } from '@/src/lib/textNormalization';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 import { Profile } from '@/src/types/domain';
 
-const defaultRadiusKm = 25;
-const minimumRadiusKm = 5;
-const maximumRadiusKm = 100;
 const profileBioCharacterLimit = 160;
 
 type ProfileEditScreenProps = {
@@ -34,21 +35,6 @@ type ProfileEditScreenProps = {
   profile: Profile;
   userId: string;
 };
-
-function roundCoordinate(value: number) {
-  return Math.round(value * 100) / 100;
-}
-
-function formatLocationLabel(location: Location.LocationGeocodedAddress) {
-  const place = location.city ?? location.district ?? location.subregion ?? null;
-  const region = location.region ?? location.country ?? null;
-
-  if (place && region && place !== region) {
-    return `${place}, ${region}`;
-  }
-
-  return place ?? region;
-}
 
 export function ProfileEditScreen({
   onCancel,
@@ -69,10 +55,7 @@ export function ProfileEditScreen({
   const [latitude, setLatitude] = useState(profile.latitude ?? null);
   const [longitude, setLongitude] = useState(profile.longitude ?? null);
   const [radiusKm, setRadiusKm] = useState(profile.radius_km ?? defaultRadiusKm);
-  const [localPhoto, setLocalPhoto] = useState<{
-    mimeType?: string | null;
-    uri: string;
-  } | null>(null);
+  const [localPhoto, setLocalPhoto] = useState<LocalProfilePhoto | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -102,72 +85,38 @@ export function ProfileEditScreen({
   }
 
   async function choosePhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const result = await pickProfilePhoto();
 
-    if (!permission.granted) {
-      setErrorMessage('Allow photo access to choose a profile picture.');
+    if (result.errorMessage) {
+      setErrorMessage(result.errorMessage);
       return;
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      mediaTypes: ['images'],
-      quality: 0.82,
-    });
-
-    if (result.canceled) {
+    if (!result.photo) {
       return;
     }
 
-    const asset = result.assets[0];
-    setLocalPhoto({ mimeType: asset.mimeType, uri: asset.uri });
-    setPhotoUrl(asset.uri);
+    setLocalPhoto(result.photo);
+    setPhotoUrl(result.photo.uri);
     setErrorMessage(null);
   }
 
   async function refreshLocation() {
-    const permission = await Location.requestForegroundPermissionsAsync();
+    const result = await requestCurrentProfileLocation();
 
-    if (!permission.granted) {
-      setErrorMessage('Allow location access to find nearby readers.');
+    if (result.errorMessage || !result.location) {
+      setErrorMessage(result.errorMessage);
       setLocationEnabled(false);
       setLatitude(null);
       setLongitude(null);
       return null;
     }
 
-    let position: Location.LocationObject;
-
-    try {
-      position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-    } catch {
-      setErrorMessage('Could not get your current location. Try again in a moment.');
-      setLocationEnabled(false);
-      setLatitude(null);
-      setLongitude(null);
-      return null;
-    }
-    const nextCoordinates = {
-      latitude: roundCoordinate(position.coords.latitude),
-      longitude: roundCoordinate(position.coords.longitude),
-    };
-    let nextLocationLabel: string | null = null;
-
-    try {
-      const locations = await Location.reverseGeocodeAsync(nextCoordinates);
-      nextLocationLabel = locations[0] ? formatLocationLabel(locations[0]) : null;
-    } catch {
-      nextLocationLabel = null;
-    }
-
-    setLatitude(nextCoordinates.latitude);
-    setLongitude(nextCoordinates.longitude);
-    setLocationLabel(nextLocationLabel);
+    setLatitude(result.location.latitude);
+    setLongitude(result.location.longitude);
+    setLocationLabel(result.location.locationLabel);
     setErrorMessage(null);
-    return { ...nextCoordinates, locationLabel: nextLocationLabel };
+    return result.location;
   }
 
   async function changeLocationEnabled(nextLocationEnabled: boolean) {
@@ -289,18 +238,12 @@ export function ProfileEditScreen({
         keyboardShouldPersistTaps="handled"
         ref={scrollViewRef}
         style={styles.shellBody}>
-        <View style={styles.profilePhotoEditPanel}>
-          {photoUrl ? (
-            <Image source={{ uri: photoUrl }} style={styles.largeAvatarImage} />
-          ) : (
-            <ProfileAvatar profile={profile} size="large" />
-          )}
-          <Pressable disabled={isSaving} onPress={choosePhoto} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>
-              {photoUrl ? 'Change photo' : 'Add photo'}
-            </Text>
-          </Pressable>
-        </View>
+        <ProfilePhotoCard
+          disabled={isSaving}
+          onPress={choosePhoto}
+          photoUrl={photoUrl}
+          profile={profile}
+        />
 
         <View
           onLayout={(event) => {
@@ -355,38 +298,13 @@ export function ProfileEditScreen({
           </View>
         </View>
 
-        <View style={styles.locationSettingsCard}>
-          <View style={styles.locationSettingsHeader}>
-            <View style={styles.locationSettingsHeaderText}>
-              <Text style={styles.cardLabel}>Location settings</Text>
-            </View>
-            <Switch
-              disabled={isSaving}
-              onValueChange={changeLocationEnabled}
-              thumbColor={palette.accentDark}
-              trackColor={{ false: '#c8c0b6', true: '#efc1b0' }}
-              value={locationEnabled}
-            />
-          </View>
-
-          <View style={[styles.radiusControl, !locationEnabled && styles.disabled]}>
-            <View style={styles.radiusHeader}>
-              <Text style={styles.radiusLabel}>Search radius</Text>
-              <Text style={styles.radiusValue}>{radiusKm} km</Text>
-            </View>
-            <Slider
-              disabled={!locationEnabled || isSaving}
-              maximumTrackTintColor={palette.line}
-              maximumValue={maximumRadiusKm}
-              minimumTrackTintColor={palette.accentDark}
-              minimumValue={minimumRadiusKm}
-              onValueChange={(value) => setRadiusKm(Math.round(value))}
-              step={1}
-              thumbTintColor={palette.accentDark}
-              value={radiusKm}
-            />
-          </View>
-        </View>
+        <ProfileLocationSettingsCard
+          disabled={isSaving}
+          locationEnabled={locationEnabled}
+          onLocationEnabledChange={changeLocationEnabled}
+          onRadiusKmChange={setRadiusKm}
+          radiusKm={radiusKm}
+        />
 
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 

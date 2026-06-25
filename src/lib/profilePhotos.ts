@@ -1,9 +1,15 @@
 import { File } from 'expo-file-system';
-import { Platform } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { supabase } from '@/src/lib/supabase';
 
 const profilePhotosBucket = 'profile-photos';
+
+export type LocalProfilePhoto = {
+  mimeType?: string | null;
+  uri: string;
+};
 
 function getExtension(uri: string, mimeType?: string | null) {
   if (mimeType === 'image/png') {
@@ -93,4 +99,57 @@ export async function uploadProfilePhoto({
 
   const { data } = supabase.storage.from(profilePhotosBucket).getPublicUrl(path);
   return { errorMessage: null, publicUrl: data.publicUrl };
+}
+
+export async function pickProfilePhoto(): Promise<{
+  errorMessage: string | null;
+  photo: LocalProfilePhoto | null;
+}> {
+  let permission = await ImagePicker.getMediaLibraryPermissionsAsync();
+
+  if (!permission.granted) {
+    if (permission.canAskAgain) {
+      permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    }
+  }
+
+  if (!permission.granted) {
+    if (!permission.canAskAgain) {
+      const errorMessage = 'Photo access is turned off. Enable photo access in Settings to choose a profile picture.';
+
+      if (Platform.OS !== 'web') {
+        Alert.alert('Photo access needed', errorMessage, [
+          { style: 'cancel', text: 'Cancel' },
+          { onPress: () => Linking.openSettings(), text: 'Open Settings' },
+        ]);
+      }
+
+      return {
+        errorMessage,
+        photo: null,
+      };
+    }
+
+    return {
+      errorMessage: 'Allow photo access to choose a profile picture.',
+      photo: null,
+    };
+  }
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    allowsEditing: true,
+    aspect: [1, 1],
+    mediaTypes: ['images'],
+    quality: 0.82,
+  });
+
+  if (result.canceled) {
+    return { errorMessage: null, photo: null };
+  }
+
+  const asset = result.assets[0];
+  return {
+    errorMessage: null,
+    photo: { mimeType: asset.mimeType, uri: asset.uri },
+  };
 }

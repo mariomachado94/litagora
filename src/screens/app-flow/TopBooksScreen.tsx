@@ -261,7 +261,7 @@ export function TopBooksSetupScreen({ userId, onDone, onSignOut }: TopBooksSetup
         keyboardShouldPersistTaps="handled"
         style={styles.shellBody}>
         <Text style={styles.kicker}>Top books</Text>
-        <Text style={styles.title}>Pick up to five favorites.</Text>
+        <Text style={styles.title}>Pick up to five favorites</Text>
         <Text style={styles.body}>These help other readers get a quick sense of your taste.</Text>
 
         <TopBooksManager userId={userId} />

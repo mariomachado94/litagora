@@ -10,7 +10,18 @@ import {
   View,
 } from 'react-native';
 
+import { ProfileLocationSettingsCard } from '@/src/components/ProfileLocationSettingsCard';
+import { ProfilePhotoCard } from '@/src/components/ProfilePhotoCard';
 import { Screen } from '@/src/components/Screen';
+import {
+  defaultRadiusKm,
+  requestCurrentProfileLocation,
+} from '@/src/lib/profileLocation';
+import {
+  LocalProfilePhoto,
+  pickProfilePhoto,
+  uploadProfilePhoto,
+} from '@/src/lib/profilePhotos';
 import { supabase } from '@/src/lib/supabase';
 import { normalizeCompactText } from '@/src/lib/textNormalization';
 import { styles } from '@/src/styles/appStyles';
@@ -35,10 +46,67 @@ export function ProfileSetupScreen({
   const [displayName, setDisplayName] = useState('');
   const [age, setAge] = useState('');
   const [bio, setBio] = useState('');
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [locationEnabled, setLocationEnabled] = useState(false);
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [radiusKm, setRadiusKm] = useState(defaultRadiusKm);
+  const [localPhoto, setLocalPhoto] = useState<LocalProfilePhoto | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const ageInputRef = useRef<TextInput>(null);
   const bioInputRef = useRef<TextInput>(null);
+
+  async function choosePhoto() {
+    const result = await pickProfilePhoto();
+
+    if (result.errorMessage) {
+      setErrorMessage(result.errorMessage);
+      return;
+    }
+
+    if (!result.photo) {
+      return;
+    }
+
+    setLocalPhoto(result.photo);
+    setPhotoUrl(result.photo.uri);
+    setErrorMessage(null);
+  }
+
+  async function refreshLocation() {
+    const result = await requestCurrentProfileLocation();
+
+    if (result.errorMessage || !result.location) {
+      setErrorMessage(result.errorMessage);
+      setLocationEnabled(false);
+      setLatitude(null);
+      setLongitude(null);
+      setLocationLabel(null);
+      return null;
+    }
+
+    setLatitude(result.location.latitude);
+    setLongitude(result.location.longitude);
+    setLocationLabel(result.location.locationLabel);
+    setErrorMessage(null);
+    return result.location;
+  }
+
+  async function changeLocationEnabled(nextLocationEnabled: boolean) {
+    if (!nextLocationEnabled) {
+      setLocationEnabled(false);
+      setLatitude(null);
+      setLongitude(null);
+      setLocationLabel(null);
+      setErrorMessage(null);
+      return;
+    }
+
+    setLocationEnabled(true);
+    await refreshLocation();
+  }
 
   async function saveProfile() {
     if (!supabase) {
@@ -70,8 +138,42 @@ export function ProfileSetupScreen({
       return;
     }
 
+    let nextLatitude = latitude;
+    let nextLongitude = longitude;
+    let nextLocationLabel = locationLabel;
+
+    if (locationEnabled && (nextLatitude === null || nextLongitude === null)) {
+      const nextLocation = await refreshLocation();
+
+      if (!nextLocation) {
+        return;
+      }
+
+      nextLatitude = nextLocation.latitude;
+      nextLongitude = nextLocation.longitude;
+      nextLocationLabel = nextLocation.locationLabel;
+    }
+
     setIsSaving(true);
     setErrorMessage(null);
+
+    let nextPhotoUrl: string | null = null;
+
+    if (localPhoto) {
+      const { errorMessage: uploadError, publicUrl } = await uploadProfilePhoto({
+        mimeType: localPhoto.mimeType,
+        uri: localPhoto.uri,
+        userId,
+      });
+
+      if (uploadError) {
+        setIsSaving(false);
+        setErrorMessage(uploadError);
+        return;
+      }
+
+      nextPhotoUrl = publicUrl;
+    }
 
     const { data, error } = await supabase
       .from('profiles')
@@ -81,6 +183,12 @@ export function ProfileSetupScreen({
           display_name: normalizedDisplayName,
           age: parsedAge,
           bio: normalizedBio || null,
+          photo_url: nextPhotoUrl,
+          location_enabled: locationEnabled,
+          location_label: locationEnabled ? nextLocationLabel : null,
+          latitude: locationEnabled ? nextLatitude : null,
+          longitude: locationEnabled ? nextLongitude : null,
+          radius_km: radiusKm,
         },
         { onConflict: 'id' },
       )
@@ -111,8 +219,15 @@ export function ProfileSetupScreen({
           keyboardShouldPersistTaps="handled"
           style={styles.shellBody}>
           <Text style={styles.kicker}>Profile setup</Text>
-          <Text style={styles.title}>Tell readers who you are.</Text>
+          <Text style={styles.title}>Show readers who you are</Text>
           <Text style={styles.body}>Signed in as {email}</Text>
+
+          <ProfilePhotoCard
+            disabled={isSaving}
+            onPress={choosePhoto}
+            photoUrl={photoUrl}
+            profile={null}
+          />
 
           <View style={styles.form}>
             <TextInput
@@ -167,6 +282,15 @@ export function ProfileSetupScreen({
               </View>
             </View>
           </View>
+
+          <Text style={styles.body}>Enable location settings to discover readers nearby</Text>
+          <ProfileLocationSettingsCard
+            disabled={isSaving}
+            locationEnabled={locationEnabled}
+            onLocationEnabledChange={changeLocationEnabled}
+            onRadiusKmChange={setRadiusKm}
+            radiusKm={radiusKm}
+          />
 
           {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
