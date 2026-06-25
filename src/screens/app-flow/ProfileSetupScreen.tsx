@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -36,6 +37,8 @@ export function ProfileSetupScreen({
   const [bio, setBio] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const ageInputRef = useRef<TextInput>(null);
+  const bioInputRef = useRef<TextInput>(null);
 
   async function saveProfile() {
     if (!supabase) {
@@ -52,7 +55,12 @@ export function ProfileSetupScreen({
       return;
     }
 
-    if (normalizedAge && (!parsedAge || parsedAge < 13 || parsedAge > 120)) {
+    if (!normalizedAge) {
+      setErrorMessage('Enter your age.');
+      return;
+    }
+
+    if (!parsedAge || parsedAge < 13 || parsedAge > 120) {
       setErrorMessage('Enter a valid age between 13 and 120.');
       return;
     }
@@ -92,75 +100,91 @@ export function ProfileSetupScreen({
   }
 
   return (
-    <Screen>
+    <Screen style={styles.onboardingFlowContainer}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.content}>
-        <Text style={styles.kicker}>Profile setup</Text>
-        <Text style={styles.title}>Tell readers who you are.</Text>
-        <Text style={styles.body}>Signed in as {email}</Text>
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.shellBody}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+          style={styles.shellBody}>
+          <Text style={styles.kicker}>Profile setup</Text>
+          <Text style={styles.title}>Tell readers who you are.</Text>
+          <Text style={styles.body}>Signed in as {email}</Text>
 
-        <View style={styles.form}>
-          <TextInput
-            autoCapitalize="words"
-            onChangeText={(value) => {
-              setDisplayName(value);
-              setErrorMessage(null);
-            }}
-            placeholder="Display name"
-            placeholderTextColor={palette.mutedInk}
-            returnKeyType="next"
-            style={styles.input}
-            value={displayName}
-          />
-          <TextInput
-            keyboardType="number-pad"
-            onChangeText={(value) => {
-              setAge(value);
-              setErrorMessage(null);
-            }}
-            placeholder="Age"
-            placeholderTextColor={palette.mutedInk}
-            style={styles.input}
-            value={age}
-          />
-          <View style={styles.characterCountInputShell}>
+          <View style={styles.form}>
             <TextInput
-              maxLength={profileBioCharacterLimit}
-              multiline
+              autoCapitalize="words"
+              blurOnSubmit={false}
               onChangeText={(value) => {
-                setBio(value);
+                setDisplayName(value);
                 setErrorMessage(null);
               }}
-              placeholder="Short bio"
+              onSubmitEditing={() => ageInputRef.current?.focus()}
+              placeholder="Display name"
               placeholderTextColor={palette.mutedInk}
-              style={[styles.input, styles.textArea]}
-              value={bio}
+              returnKeyType="next"
+              style={styles.input}
+              value={displayName}
             />
-            <View pointerEvents="none" style={styles.inputCharacterCountOverlay}>
-              <Text style={styles.inputCharacterCountText}>
-                {profileBioCharacterLimit - bio.length}
-              </Text>
+            <TextInput
+              blurOnSubmit={false}
+              keyboardType="number-pad"
+              onChangeText={(value) => {
+                setAge(value);
+                setErrorMessage(null);
+              }}
+              onSubmitEditing={() => bioInputRef.current?.focus()}
+              placeholder="Age"
+              placeholderTextColor={palette.mutedInk}
+              ref={ageInputRef}
+              returnKeyType="next"
+              style={styles.input}
+              value={age}
+            />
+            <View style={styles.characterCountInputShell}>
+              <TextInput
+                blurOnSubmit
+                maxLength={profileBioCharacterLimit}
+                multiline
+                onChangeText={(value) => {
+                  setBio(value);
+                  setErrorMessage(null);
+                }}
+                placeholder="Short bio"
+                placeholderTextColor={palette.mutedInk}
+                ref={bioInputRef}
+                returnKeyType="done"
+                style={[styles.input, styles.textArea]}
+                value={bio}
+              />
+              <View pointerEvents="none" style={styles.inputCharacterCountOverlay}>
+                <Text style={styles.inputCharacterCountText}>
+                  {profileBioCharacterLimit - bio.length}
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+          {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
-        <View style={styles.actions}>
-          <Pressable
-            disabled={isSaving}
-            onPress={saveProfile}
-            style={[styles.button, isSaving && styles.disabled]}>
-            <View style={styles.buttonContent}>
-              {isSaving ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-              <Text style={styles.buttonText}>Save profile</Text>
-            </View>
-          </Pressable>
-          <Pressable disabled={isSaving} onPress={onSignOut} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>Sign out</Text>
-          </Pressable>
-        </View>
+          <View style={styles.actions}>
+            <Pressable
+              disabled={isSaving}
+              onPress={saveProfile}
+              style={[styles.button, isSaving && styles.disabled]}>
+              <View style={styles.buttonContent}>
+                {isSaving ? <ActivityIndicator color="#ffffff" size="small" /> : null}
+                <Text style={styles.buttonText}>Save profile</Text>
+              </View>
+            </Pressable>
+            <Pressable disabled={isSaving} onPress={onSignOut} style={styles.secondaryButton}>
+              <Text style={styles.secondaryButtonText}>Sign out</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );

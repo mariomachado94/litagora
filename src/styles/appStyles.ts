@@ -149,6 +149,22 @@ export const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: 18,
   },
+  authScreenContainer: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: 0,
+  },
+  authKeyboardAvoidingView: {
+    flex: 1,
+  },
+  authScrollContent: {
+    alignItems: 'stretch',
+    flexGrow: 1,
+    gap: 18,
+    justifyContent: 'center',
+    paddingBottom: 48,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
   centered: {
     alignItems: 'center',
     gap: 12,

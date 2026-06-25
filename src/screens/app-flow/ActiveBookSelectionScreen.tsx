@@ -26,8 +26,11 @@ const activeBookNoteCharacterLimit = 160;
 
 type ActiveBookPickerProps = {
   bodyText: string;
+  kickerText?: string;
+  titleText?: string;
   initialActiveBookProfile?: ActiveBookProfile & { books: Book };
   userId: string;
+  cancelLabel?: string;
   onCancel: () => void;
   onContextInputFocus?: () => void;
   onContextInputLayout?: (layoutY: number) => void;
@@ -36,8 +39,11 @@ type ActiveBookPickerProps = {
 
 function ActiveBookPicker({
   bodyText,
+  kickerText,
+  titleText,
   initialActiveBookProfile,
   userId,
+  cancelLabel = 'Cancel',
   onCancel,
   onContextInputFocus,
   onContextInputLayout,
@@ -132,7 +138,15 @@ function ActiveBookPicker({
 
   return (
     <View style={styles.content}>
-      <Text style={styles.body}>{bodyText}</Text>
+      {kickerText ? <Text style={styles.kicker}>{kickerText}</Text> : null}
+      {titleText ? (
+        <>
+          <Text style={styles.title}>{titleText}</Text>
+          <Text style={styles.body}>{bodyText}</Text>
+        </>
+      ) : (
+        <Text style={styles.body}>{bodyText}</Text>
+      )}
 
       <View style={styles.searchBox}>
         <View style={styles.searchInputShell}>
@@ -297,7 +311,7 @@ function ActiveBookPicker({
           </View>
         </Pressable>
         <Pressable disabled={isSaving} onPress={onCancel} style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>Cancel</Text>
+          <Text style={styles.secondaryButtonText}>{cancelLabel}</Text>
         </Pressable>
       </View>
     </View>
@@ -373,7 +387,10 @@ export function ActiveBookSelectionScreen({
           ref={scrollViewRef}
           style={styles.shellBody}>
           <ActiveBookPicker
-            bodyText={`Hi ${displayName}. This book controls who you can discover first.`}
+            bodyText="This book controls who you discover."
+            cancelLabel="Sign out"
+            kickerText="Active Book"
+            titleText={`Hi ${displayName}, what are you reading?`}
             userId={userId}
             onActiveBookSelected={onActiveBookSelected}
             onCancel={onSignOut}

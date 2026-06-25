@@ -1,10 +1,12 @@
 import { Session } from '@supabase/supabase-js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -40,15 +42,24 @@ export function ConfigurationRequired() {
 }
 
 export function SignedOutScreen() {
+  const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pendingAuthMode, setPendingAuthMode] = useState<'sign-in' | 'sign-up' | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const passwordInputRef = useRef<TextInput>(null);
   const isSubmitting = pendingAuthMode !== null;
+  const isSignUp = authMode === 'sign-up';
+
+  function switchAuthMode(nextAuthMode: 'sign-in' | 'sign-up') {
+    setAuthMode(nextAuthMode);
+    setStatusMessage(null);
+    setErrorMessage(null);
+  }
 
   async function submitAuth(mode: 'sign-in' | 'sign-up') {
-    if (!supabase) {
+    if (!supabase || isSubmitting) {
       return;
     }
 
@@ -82,6 +93,7 @@ export function SignedOutScreen() {
     }
 
     if (mode === 'sign-up' && !result.data.session) {
+      setAuthMode('sign-in');
       setStatusMessage('Account created. Check your email to confirm the account, then sign in.');
       return;
     }
@@ -90,75 +102,82 @@ export function SignedOutScreen() {
   }
 
   return (
-    <Screen>
+    <Screen style={styles.authScreenContainer}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.centeredContent}>
-        <Text style={styles.brandTitle}>Litagora</Text>
-        <Text style={styles.subtitle}>
-          Connect with someone currently reading the same book as you
-        </Text>
-        <Text style={styles.body}>Sign in or create an account</Text>
+        style={styles.authKeyboardAvoidingView}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          contentContainerStyle={styles.authScrollContent}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled">
+          <Text style={styles.brandTitle}>Litagora</Text>
+          <Text style={styles.subtitle}>Read together</Text>
+          <Text style={styles.body}>
+            {isSignUp ? 'Create an account to find readers.' : 'Sign in to keep reading together.'}
+          </Text>
 
-        <View style={styles.form}>
-          <TextInput
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            onChangeText={(value) => {
-              setEmail(value);
-              setErrorMessage(null);
-              setStatusMessage(null);
-            }}
-            placeholder="Email"
-            placeholderTextColor={palette.mutedInk}
-            style={styles.input}
-            value={email}
-          />
-          <TextInput
-            autoCapitalize="none"
-            onChangeText={(value) => {
-              setPassword(value);
-              setErrorMessage(null);
-              setStatusMessage(null);
-            }}
-            onSubmitEditing={() => submitAuth('sign-in')}
-            placeholder="Password"
-            placeholderTextColor={palette.mutedInk}
-            returnKeyType="done"
-            secureTextEntry
-            style={styles.input}
-            value={password}
-          />
-        </View>
+          <View style={styles.form}>
+            <TextInput
+              autoCapitalize="none"
+              autoComplete="email"
+              blurOnSubmit={false}
+              keyboardType="email-address"
+              onChangeText={(value) => {
+                setEmail(value);
+                setErrorMessage(null);
+                setStatusMessage(null);
+              }}
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
+              placeholder="Email"
+              placeholderTextColor={palette.mutedInk}
+              returnKeyType="next"
+              style={styles.input}
+              value={email}
+            />
+            <TextInput
+              autoCapitalize="none"
+              onChangeText={(value) => {
+                setPassword(value);
+                setErrorMessage(null);
+                setStatusMessage(null);
+              }}
+              onSubmitEditing={() => submitAuth(authMode)}
+              placeholder="Password"
+              placeholderTextColor={palette.mutedInk}
+              ref={passwordInputRef}
+              returnKeyType="done"
+              secureTextEntry
+              style={styles.input}
+              value={password}
+            />
+          </View>
 
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-        {statusMessage ? <Text style={styles.successText}>{statusMessage}</Text> : null}
+          {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+          {statusMessage ? <Text style={styles.successText}>{statusMessage}</Text> : null}
 
-        <View style={styles.actions}>
-          <Pressable
-            disabled={isSubmitting}
-            onPress={() => submitAuth('sign-in')}
-            style={[styles.button, isSubmitting && styles.disabled]}>
-            <View style={styles.buttonContent}>
-              {pendingAuthMode === 'sign-in' ? (
-                <ActivityIndicator color="#ffffff" size="small" />
-              ) : null}
-              <Text style={styles.buttonText}>Sign in</Text>
-            </View>
-          </Pressable>
-          <Pressable
-            disabled={isSubmitting}
-            onPress={() => submitAuth('sign-up')}
-            style={[styles.secondaryButton, isSubmitting && styles.disabled]}>
-            <View style={styles.buttonContent}>
-              {pendingAuthMode === 'sign-up' ? (
-                <ActivityIndicator color={palette.accentDark} size="small" />
-              ) : null}
-              <Text style={styles.secondaryButtonText}>Create account</Text>
-            </View>
-          </Pressable>
-        </View>
+          <View style={styles.actions}>
+            <Pressable
+              disabled={isSubmitting}
+              onPress={() => submitAuth(authMode)}
+              style={[styles.button, isSubmitting && styles.disabled]}>
+              <View style={styles.buttonContent}>
+                {pendingAuthMode === authMode ? (
+                  <ActivityIndicator color="#ffffff" size="small" />
+                ) : null}
+                <Text style={styles.buttonText}>{isSignUp ? 'Create account' : 'Sign in'}</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              disabled={isSubmitting}
+              onPress={() => switchAuthMode(isSignUp ? 'sign-in' : 'sign-up')}
+              style={[styles.secondaryButton, isSubmitting && styles.disabled]}>
+              <Text style={styles.secondaryButtonText}>
+                {isSignUp ? 'I already have an account' : 'Create account'}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -248,9 +267,25 @@ export function SignedInScreen({ session }: { session: Session }) {
     };
   }, [session.user.id]);
 
-  async function signOut() {
+  async function completeSignOut() {
     await deactivateCurrentDevicePushToken(session.user.id);
     await supabase?.auth.signOut();
+  }
+
+  function signOut() {
+    Alert.alert('Sign out?', 'You can sign back in anytime.', [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'Sign out',
+        onPress: () => {
+          void completeSignOut();
+        },
+        style: 'destructive',
+      },
+    ]);
   }
 
   useEffect(() => {

@@ -234,6 +234,7 @@ export function TopBooksEditScreen({ userId }: TopBooksEditScreenProps) {
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         style={styles.shellBody}>
         <TopBooksManager userId={userId} />
@@ -256,6 +257,7 @@ export function TopBooksSetupScreen({ userId, onDone, onSignOut }: TopBooksSetup
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         style={styles.shellBody}>
         <Text style={styles.kicker}>Top books</Text>
@@ -268,11 +270,8 @@ export function TopBooksSetupScreen({ userId, onDone, onSignOut }: TopBooksSetup
           <Pressable onPress={onDone} style={styles.button}>
             <Text style={styles.buttonText}>Continue</Text>
           </Pressable>
-          <Pressable onPress={onDone} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>Skip for now</Text>
-          </Pressable>
-          <Pressable onPress={onSignOut} style={styles.linkButton}>
-            <Text style={styles.linkButtonText}>Sign out</Text>
+          <Pressable onPress={onSignOut} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>Sign out</Text>
           </Pressable>
         </View>
       </ScrollView>
