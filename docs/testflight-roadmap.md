@@ -126,9 +126,9 @@ Goal: validate the product loop with a small number of real users, without waiti
 
 ### External Tester Rollout
 
-- [ ] Create an external tester group.
-- [ ] Add the build to the external group.
-- [ ] Submit for Beta App Review.
+- [x] Create an external tester group.
+- [x] Add the build to the external group.
+- [x] Submit for Beta App Review.
 - [ ] After approval, invite a first cohort of 3-10 trusted testers by email.
 - [ ] Track blockers from TestFlight feedback, Supabase logs, and user reports.
 - [ ] Fix blockers with a new TestFlight build. EAS Update is not required yet.
