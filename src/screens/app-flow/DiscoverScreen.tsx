@@ -1,14 +1,15 @@
 import { useIsFocused } from '@react-navigation/native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   GestureResponderEvent,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
-  SectionList,
   Text,
   TextInput,
   View,
@@ -122,19 +123,6 @@ export function DiscoverScreen({
   const visibleReaders = readers.filter(
     (reader): reader is DiscoverableReader & { profiles: Profile } => reader.profiles !== null,
   );
-  const hasLocationSections = visibleReaders.some(
-    (reader) => reader.result_section !== 'all',
-  );
-  const nearbyReaders = visibleReaders.filter((reader) => reader.result_section === 'nearby');
-  const locationUnknownReaders = visibleReaders.filter(
-    (reader) => reader.result_section === 'location_unknown',
-  );
-  const readerSections = hasLocationSections
-    ? [
-        { data: nearbyReaders, title: 'Nearby' },
-        { data: locationUnknownReaders, title: 'Location Unknown' },
-      ].filter((section) => section.data.length > 0)
-    : [{ data: visibleReaders, title: 'Readers' }];
 
   // Ignore stale loads from rapid tab switches while preserving visible rows during refetch.
   useEffect(() => {
@@ -257,11 +245,9 @@ export function DiscoverScreen({
       ) : null}
 
       {!readerError ? (
-        <SectionList
-          contentContainerStyle={[
-            styles.discoverResultsListContent,
-            hasLocationSections && styles.discoverResultsListContentFlushTop,
-          ]}
+        <FlatList
+          contentContainerStyle={styles.discoverResultsListContent}
+          data={visibleReaders}
           keyExtractor={(reader) => reader.user_id}
           ListEmptyComponent={
             isLoadingReaders ? (
@@ -279,17 +265,12 @@ export function DiscoverScreen({
               </View>
             )
           }
-          renderSectionHeader={({ section }) =>
-            !isLoadingReaders && visibleReaders.length > 0 && hasLocationSections ? (
-              <View style={styles.resultsSectionHeader}>
-                <Text style={styles.resultsSectionTitle}>{section.title}</Text>
-              </View>
-            ) : null
-          }
           renderItem={({ item: reader }) => {
             const profile = reader.profiles;
             const isBioExpanded = expandedBioReaderIds.has(reader.user_id);
             const isBioOverflowing = overflowingBioReaderIds.has(reader.user_id);
+            const hasLocationMetadata =
+              reader.distance_km !== null || reader.result_section === 'location_unknown';
 
             return (
               <Pressable
@@ -303,7 +284,7 @@ export function DiscoverScreen({
                         <Text
                           style={[
                             styles.readerName,
-                            reader.distance_km !== null && styles.readerNameWithDistance,
+                            hasLocationMetadata && styles.readerNameWithLocationMetadata,
                           ]}>
                           {profile.display_name}
                           {profile.age ? `, ${profile.age}` : ''}
@@ -347,6 +328,15 @@ export function DiscoverScreen({
                         <Text style={styles.readerDistanceText}>
                           {Math.max(1, Math.round(reader.distance_km))} km away
                         </Text>
+                      ) : reader.result_section === 'location_unknown' ? (
+                        <View style={styles.readerLocationUnknownBadge}>
+                          <Ionicons
+                            color={palette.mutedInk}
+                            name="location-outline"
+                            size={13}
+                          />
+                          <Text style={styles.readerLocationUnknownText}>Unknown</Text>
+                        </View>
                       ) : null}
                     </View>
                   </View>
@@ -385,7 +375,6 @@ export function DiscoverScreen({
               </Pressable>
             );
           }}
-          sections={visibleReaders.length === 0 ? [] : readerSections}
           style={styles.shellBody}
         />
       ) : null}

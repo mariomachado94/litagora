@@ -243,6 +243,38 @@ export const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  currentLocationPanel: {
+    gap: 10,
+  },
+  currentLocationTextGroup: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  currentLocationTitle: {
+    color: palette.ink,
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 0,
+    lineHeight: 20,
+  },
+  locationRefreshButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 12,
+  },
+  locationRefreshButtonText: {
+    color: palette.accentDark,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   radiusControl: {
     gap: 8,
   },
@@ -905,24 +937,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 16,
   },
-  discoverResultsListContentFlushTop: {
-    paddingTop: 0,
-  },
   discoverInlineError: {
     marginHorizontal: 24,
     marginTop: 16,
-  },
-  resultsSectionHeader: {
-    backgroundColor: palette.panel,
-    marginHorizontal: -24,
-    paddingHorizontal: 24,
-    paddingVertical: 8,
-  },
-  resultsSectionTitle: {
-    color: palette.ink,
-    fontSize: 15,
-    fontWeight: '900',
-    lineHeight: 20,
   },
   unifiedList: {
     backgroundColor: palette.panel,
@@ -1073,7 +1090,7 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0,
   },
-  readerNameWithDistance: {
+  readerNameWithLocationMetadata: {
     paddingRight: 88,
   },
   readerBio: {
@@ -1103,6 +1120,20 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     top: 0,
+  },
+  readerLocationUnknownBadge: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 2,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  readerLocationUnknownText: {
+    color: palette.mutedInk,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
   },
   readerBioMuted: {
     color: palette.mutedInk,

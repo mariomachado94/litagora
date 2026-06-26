@@ -53,6 +53,7 @@ export function ProfileSetupScreen({
   const [longitude, setLongitude] = useState<number | null>(null);
   const [radiusKm, setRadiusKm] = useState(defaultRadiusKm);
   const [localPhoto, setLocalPhoto] = useState<LocalProfilePhoto | null>(null);
+  const [isRefreshingLocation, setIsRefreshingLocation] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const ageInputRef = useRef<TextInput>(null);
@@ -76,22 +77,34 @@ export function ProfileSetupScreen({
   }
 
   async function refreshLocation() {
-    const result = await requestCurrentProfileLocation();
+    setIsRefreshingLocation(true);
+    try {
+      const result = await requestCurrentProfileLocation();
 
-    if (result.errorMessage || !result.location) {
-      setErrorMessage(result.errorMessage);
+      if (result.errorMessage || !result.location) {
+        setErrorMessage(result.errorMessage);
+        setLocationEnabled(false);
+        setLatitude(null);
+        setLongitude(null);
+        setLocationLabel(null);
+        return null;
+      }
+
+      setLatitude(result.location.latitude);
+      setLongitude(result.location.longitude);
+      setLocationLabel(result.location.locationLabel);
+      setErrorMessage(null);
+      return result.location;
+    } catch {
+      setErrorMessage('Could not get your current location. Try again in a moment.');
       setLocationEnabled(false);
       setLatitude(null);
       setLongitude(null);
       setLocationLabel(null);
       return null;
+    } finally {
+      setIsRefreshingLocation(false);
     }
-
-    setLatitude(result.location.latitude);
-    setLongitude(result.location.longitude);
-    setLocationLabel(result.location.locationLabel);
-    setErrorMessage(null);
-    return result.location;
   }
 
   async function changeLocationEnabled(nextLocationEnabled: boolean) {
@@ -286,9 +299,14 @@ export function ProfileSetupScreen({
           <Text style={styles.body}>Enable location settings to discover readers nearby</Text>
           <ProfileLocationSettingsCard
             disabled={isSaving}
+            isRefreshingLocation={isRefreshingLocation}
             locationEnabled={locationEnabled}
+            locationLabel={locationLabel}
             onLocationEnabledChange={changeLocationEnabled}
             onRadiusKmChange={setRadiusKm}
+            onRefreshLocation={() => {
+              void refreshLocation();
+            }}
             radiusKm={radiusKm}
           />
 
