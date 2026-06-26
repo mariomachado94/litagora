@@ -54,7 +54,7 @@ async function rejectConnectionRequest({
     .maybeSingle();
 
   if (!error && !data) {
-    return { errorMessage: 'Request is no longer pending.' };
+    return { errorMessage: 'Connection request is no longer pending.' };
   }
 
   return { errorMessage: error?.message ?? null };
@@ -200,7 +200,7 @@ export function RequestsScreen({
       {isLoadingRequests ? (
         <View style={styles.centeredPanel}>
           <ActivityIndicator color={palette.accent} />
-          <Text style={styles.mutedText}>Loading requests</Text>
+          <Text style={styles.mutedText}>Loading connection requests</Text>
         </View>
       ) : null}
 
@@ -208,9 +208,9 @@ export function RequestsScreen({
 
       {!isLoadingRequests && !requestError && requests.length === 0 ? (
         <View style={styles.emptyPanel}>
-          <Text style={styles.emptyTitle}>No pending requests.</Text>
+          <Text style={styles.emptyTitle}>No pending connection requests.</Text>
           <Text style={styles.emptyStateText}>
-            When someone asks to connect, their request will appear here.
+            When someone asks to connect, their connection request will appear here.
           </Text>
         </View>
       ) : null}
@@ -409,7 +409,7 @@ export function RequestDetailScreen({
       </View>
 
       <View style={styles.activeBookCard}>
-        <Text style={styles.cardLabel}>Request context</Text>
+        <Text style={styles.cardLabel}>Connection request context</Text>
         <Text style={styles.cardTitle}>{request.books?.title ?? 'Shared book'}</Text>
         <Text style={styles.cardMeta}>{request.books?.author ?? 'Unknown author'}</Text>
       </View>

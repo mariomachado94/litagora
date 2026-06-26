@@ -14,8 +14,8 @@ Auth
 -> Active book selection
 -> Discover readers on the same active book
 -> View profile
--> Send request
--> Accept request
+-> Send connection request
+-> Accept connection request
 -> Match
 -> Chat
 ```
@@ -35,14 +35,14 @@ Implemented:
 - Discover view for profiles with the same active book.
 - Profile detail from Discover.
 - Connection request creation.
-- Incoming Requests view.
-- Request profile detail.
-- Accept request flow through a Postgres RPC that creates a match atomically.
+- Incoming Connection Requests view.
+- Connection request profile detail.
+- Accept connection request flow through a Postgres RPC that creates a match atomically.
 - Chats list from matches.
 - Plain-text chat thread with persisted messages.
 - Profile editing with profile photo upload through Supabase Storage.
 - Library selection and display, including Top Book Shelf as a positioned subset.
-- Optional request intro messages.
+- Optional connection request intro messages.
 
 Still placeholder or rough:
 
@@ -64,7 +64,7 @@ There is no custom backend server right now. The app talks directly to Supabase.
 
 Use server-side logic later when needed:
 
-- Postgres RPC for atomic database actions, especially accepting requests and creating matches.
+- Postgres RPC for atomic database actions, especially accepting connection requests and creating matches.
 - Supabase Edge Functions for external APIs, secrets, push notifications, and privileged workflows.
 - A custom backend only if Supabase functions become limiting.
 
@@ -85,7 +85,7 @@ Important files:
 Frontend flow notes:
 
 - Discover and Chats reload data when their tabs are focused. They use a small sequence/ref guard so stale async Supabase responses from rapid tab switching cannot overwrite the current visible state. The `hasVisible...Ref` checks are intentional: if a list already has visible rows, refetch quietly instead of blanking the tab with a loading state.
-- Profile details, request details, chat threads, and active book changes are native stack pages, not in-place tab body swaps. Prefer stack navigation for new detail/edit flows unless there is a specific reason to keep a state-local subview.
+- Profile details, connection request details, chat threads, and active book changes are native stack pages, not in-place tab body swaps. Prefer stack navigation for new detail/edit flows unless there is a specific reason to keep a state-local subview.
 
 Book search notes:
 
@@ -102,8 +102,8 @@ Key tables:
 - `books`: lazy local cache of externally sourced books.
 - `user_book_profiles`: one active book per user.
 - `user_library_books`: user book collection, including top-shelf position and profile badges.
-- `connection_requests`: pending/accepted/declined requests anchored to a book.
-- `matches`: durable 1:1 relationship after request acceptance.
+- `connection_requests`: pending/accepted/declined connection requests anchored to a book.
+- `matches`: durable 1:1 relationship after connection request acceptance.
 - `messages`: plain-text chat messages under a match.
 
 Important design choices:
@@ -111,7 +111,7 @@ Important design choices:
 - Supabase Auth owns identity; `profiles.id` references `auth.users(id)`.
 - Book search should be external, but selected books are lazily persisted locally.
 - Active book state is separate from profile identity.
-- Requests and matches preserve the original book context even if users later change active books.
+- Connection requests and matches preserve the original book context even if users later change active books.
 - RLS is enabled on all product tables.
 
 SQL patch files for existing hosted Supabase projects:

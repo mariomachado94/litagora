@@ -242,7 +242,7 @@ export function ChatsScreen({
         <View style={[styles.emptyPanel, styles.statusInset, styles.chatEmptyState]}>
           <Text style={styles.emptyTitle}>No chats yet.</Text>
           <Text style={styles.emptyStateText}>
-            Accepted requests become matches, and matches open chats here.
+            Accepted connection requests become matches, and matches open chats here.
           </Text>
         </View>
       ) : null}

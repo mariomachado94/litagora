@@ -450,7 +450,7 @@ export function MainAppScreen({
           )}
         </Stack.Screen>
 
-        <Stack.Screen name="Requests" options={{ title: 'Requests' }}>
+        <Stack.Screen name="Requests" options={{ title: 'Connection Requests' }}>
           {({ navigation }) => (
             <RequestsScreen
               currentUserId={userId}
@@ -463,7 +463,7 @@ export function MainAppScreen({
         <Stack.Screen
           name="RequestDetail"
           options={({ route }) => ({
-            title: route.params.request.profiles?.display_name ?? 'Request',
+            title: route.params.request.profiles?.display_name ?? 'Connection Request',
           })}>
           {({ navigation, route }) => (
             <RequestDetailScreen

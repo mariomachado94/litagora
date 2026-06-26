@@ -72,8 +72,8 @@ Goal: get a valid Litagora build into App Store Connect/TestFlight as quickly as
   - Profile setup
   - Active book selection
   - Discover same-book reader
-  - Send request
-  - Accept request
+  - Send connection request
+  - Accept connection request
   - Match creation
   - Chat send/receive
 
@@ -133,7 +133,7 @@ For the notification badge test build:
   - Signup/signin
   - Profile setup
   - Active book selection
-  - One request/accept/match/chat path
+  - One connection request/accept/match/chat path
 
 ### External Tester Rollout
 

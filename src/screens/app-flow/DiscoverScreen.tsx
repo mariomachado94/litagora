@@ -634,7 +634,7 @@ export function ProfileDetailScreen({
 
       {showRequestAction && profileActionState === 'pending' ? (
         <View style={styles.connectionStatusLabel}>
-          <Text style={styles.connectionStatusLabelText}>Request Pending</Text>
+          <Text style={styles.connectionStatusLabelText}>Connection request pending</Text>
         </View>
       ) : null}
 
@@ -645,7 +645,7 @@ export function ProfileDetailScreen({
           style={[styles.button, isSendingRequest && styles.disabled]}>
           <View style={styles.buttonContent}>
             {isSendingRequest ? <ActivityIndicator color="#ffffff" size="small" /> : null}
-            <Text style={styles.buttonText}>Send request</Text>
+            <Text style={styles.buttonText}>Connection request</Text>
           </View>
         </Pressable>
       ) : null}
@@ -700,7 +700,7 @@ export function ProfileDetailScreen({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}>
           <View style={styles.requestIntroModal}>
-            <Text style={styles.modalTitle}>Send request</Text>
+            <Text style={styles.modalTitle}>Send connection request</Text>
             <Text style={styles.modalBody}>
               Add an optional first message to {profile.display_name}.
             </Text>
