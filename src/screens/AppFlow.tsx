@@ -1,4 +1,5 @@
 import { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -42,18 +43,20 @@ export function ConfigurationRequired() {
 }
 
 export function SignedOutScreen() {
-  const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
+  const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up' | 'password-reset'>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pendingAuthMode, setPendingAuthMode] = useState<'sign-in' | 'sign-up' | null>(null);
+  const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const passwordInputRef = useRef<TextInput>(null);
-  const isSubmitting = pendingAuthMode !== null;
+  const isSubmitting = pendingAuthMode !== null || isSendingResetEmail;
   const isSignUp = authMode === 'sign-up';
 
-  function switchAuthMode(nextAuthMode: 'sign-in' | 'sign-up') {
+  function switchAuthMode(nextAuthMode: 'sign-in' | 'sign-up' | 'password-reset') {
     setAuthMode(nextAuthMode);
+    setPassword('');
     setStatusMessage(null);
     setErrorMessage(null);
   }
@@ -101,6 +104,36 @@ export function SignedOutScreen() {
     setStatusMessage(mode === 'sign-in' ? 'Signed in.' : 'Account created and signed in.');
   }
 
+  async function requestPasswordReset() {
+    if (!supabase || isSubmitting) {
+      return;
+    }
+
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setStatusMessage(null);
+      setErrorMessage('Enter your email first.');
+      return;
+    }
+
+    setIsSendingResetEmail(true);
+    setStatusMessage(null);
+    setErrorMessage(null);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+      redirectTo: Linking.createURL('/'),
+    });
+
+    setIsSendingResetEmail(false);
+
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
+
+    setStatusMessage('Check your email for a password reset link.');
+  }
+
   return (
     <Screen style={styles.authScreenContainer}>
       <KeyboardAvoidingView
@@ -114,7 +147,11 @@ export function SignedOutScreen() {
           <Text style={styles.brandTitle}>Litagora</Text>
           <Text style={styles.subtitle}>Read together</Text>
           <Text style={styles.body}>
-            {isSignUp ? 'Create an account to find readers.' : 'Sign in to keep reading together.'}
+            {authMode === 'password-reset'
+              ? 'Enter your email and we will send a reset link.'
+              : isSignUp
+                ? 'Create an account to find readers.'
+                : 'Sign in to keep reading together.'}
           </Text>
 
           <View style={styles.form}>
@@ -128,29 +165,35 @@ export function SignedOutScreen() {
                 setErrorMessage(null);
                 setStatusMessage(null);
               }}
-              onSubmitEditing={() => passwordInputRef.current?.focus()}
+              onSubmitEditing={() =>
+                authMode === 'password-reset'
+                  ? requestPasswordReset()
+                  : passwordInputRef.current?.focus()
+              }
               placeholder="Email"
               placeholderTextColor={palette.mutedInk}
-              returnKeyType="next"
+              returnKeyType={authMode === 'password-reset' ? 'done' : 'next'}
               style={styles.input}
               value={email}
             />
-            <TextInput
-              autoCapitalize="none"
-              onChangeText={(value) => {
-                setPassword(value);
-                setErrorMessage(null);
-                setStatusMessage(null);
-              }}
-              onSubmitEditing={() => submitAuth(authMode)}
-              placeholder="Password"
-              placeholderTextColor={palette.mutedInk}
-              ref={passwordInputRef}
-              returnKeyType="done"
-              secureTextEntry
-              style={styles.input}
-              value={password}
-            />
+            {authMode !== 'password-reset' ? (
+              <TextInput
+                autoCapitalize="none"
+                onChangeText={(value) => {
+                  setPassword(value);
+                  setErrorMessage(null);
+                  setStatusMessage(null);
+                }}
+                onSubmitEditing={() => submitAuth(authMode)}
+                placeholder="Password"
+                placeholderTextColor={palette.mutedInk}
+                ref={passwordInputRef}
+                returnKeyType="done"
+                secureTextEntry
+                style={styles.input}
+                value={password}
+              />
+            ) : null}
           </View>
 
           {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
@@ -159,22 +202,154 @@ export function SignedOutScreen() {
           <View style={styles.actions}>
             <Pressable
               disabled={isSubmitting}
-              onPress={() => submitAuth(authMode)}
+              onPress={() =>
+                authMode === 'password-reset' ? requestPasswordReset() : submitAuth(authMode)
+              }
               style={[styles.button, isSubmitting && styles.disabled]}>
               <View style={styles.buttonContent}>
-                {pendingAuthMode === authMode ? (
+                {pendingAuthMode === authMode || isSendingResetEmail ? (
                   <ActivityIndicator color="#ffffff" size="small" />
                 ) : null}
-                <Text style={styles.buttonText}>{isSignUp ? 'Create account' : 'Sign in'}</Text>
+                <Text style={styles.buttonText}>
+                  {authMode === 'password-reset'
+                    ? 'Send reset link'
+                    : isSignUp
+                      ? 'Create account'
+                      : 'Sign in'}
+                </Text>
               </View>
             </Pressable>
             <Pressable
               disabled={isSubmitting}
-              onPress={() => switchAuthMode(isSignUp ? 'sign-in' : 'sign-up')}
+              onPress={() =>
+                switchAuthMode(
+                  authMode === 'password-reset' ? 'sign-in' : isSignUp ? 'sign-in' : 'sign-up',
+                )
+              }
               style={[styles.secondaryButton, isSubmitting && styles.disabled]}>
               <Text style={styles.secondaryButtonText}>
-                {isSignUp ? 'I already have an account' : 'Create account'}
+                {authMode === 'password-reset'
+                  ? 'Back to sign in'
+                  : isSignUp
+                    ? 'I already have an account'
+                    : 'Create account'}
               </Text>
+            </Pressable>
+            {authMode === 'sign-in' ? (
+              <Pressable
+                disabled={isSubmitting}
+                onPress={() => switchAuthMode('password-reset')}
+                style={[styles.linkButton, isSubmitting && styles.disabled]}>
+                <Text style={styles.linkButtonText}>Forgot password?</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+export function PasswordRecoveryScreen() {
+  const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const confirmationInputRef = useRef<TextInput>(null);
+
+  async function updatePassword() {
+    if (!supabase || isUpdatingPassword) {
+      return;
+    }
+
+    if (!password || !passwordConfirmation) {
+      setErrorMessage('Enter and confirm your new password.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMessage('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (password !== passwordConfirmation) {
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    setErrorMessage(null);
+
+    const { error } = await supabase.auth.updateUser({ password });
+
+    if (error) {
+      setIsUpdatingPassword(false);
+      setErrorMessage(error.message);
+      return;
+    }
+
+    await supabase.auth.signOut();
+    Alert.alert('Password updated', 'Sign in with your new password.');
+  }
+
+  return (
+    <Screen style={styles.authScreenContainer}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.authKeyboardAvoidingView}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          contentContainerStyle={styles.authScrollContent}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled">
+          <Text style={styles.brandTitle}>Litagora</Text>
+          <Text style={styles.subtitle}>Set a new password</Text>
+          <Text style={styles.body}>Choose a new password for your account.</Text>
+
+          <View style={styles.form}>
+            <TextInput
+              autoCapitalize="none"
+              blurOnSubmit={false}
+              onChangeText={(value) => {
+                setPassword(value);
+                setErrorMessage(null);
+              }}
+              onSubmitEditing={() => confirmationInputRef.current?.focus()}
+              placeholder="New password"
+              placeholderTextColor={palette.mutedInk}
+              returnKeyType="next"
+              secureTextEntry
+              style={styles.input}
+              value={password}
+            />
+            <TextInput
+              autoCapitalize="none"
+              onChangeText={(value) => {
+                setPasswordConfirmation(value);
+                setErrorMessage(null);
+              }}
+              onSubmitEditing={updatePassword}
+              placeholder="Confirm new password"
+              placeholderTextColor={palette.mutedInk}
+              ref={confirmationInputRef}
+              returnKeyType="done"
+              secureTextEntry
+              style={styles.input}
+              value={passwordConfirmation}
+            />
+          </View>
+
+          {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+
+          <View style={styles.actions}>
+            <Pressable
+              disabled={isUpdatingPassword}
+              onPress={updatePassword}
+              style={[styles.button, isUpdatingPassword && styles.disabled]}>
+              <View style={styles.buttonContent}>
+                {isUpdatingPassword ? <ActivityIndicator color="#ffffff" size="small" /> : null}
+                <Text style={styles.buttonText}>Update password</Text>
+              </View>
             </Pressable>
           </View>
         </ScrollView>

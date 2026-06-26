@@ -51,6 +51,36 @@ npm run ios
 npm run android
 ```
 
+## Build A Development Client
+
+Use this when the installed development build is too old for the current Expo SDK, native config, or dependencies.
+
+Preflight:
+
+```bash
+npm run lint
+npx tsc --noEmit
+```
+
+Build an installable iOS development client:
+
+```bash
+npx eas-cli@latest build --platform ios --profile development
+```
+
+Install the build from the EAS link or QR code on your iPhone, then start Metro for the development client:
+
+```bash
+npx expo start --dev-client
+```
+
+For Android:
+
+```bash
+npx eas-cli@latest build --platform android --profile development
+npx expo start --dev-client
+```
+
 ## Ship A TestFlight Build
 
 Use this when code, native config, permissions, dependencies, or bundled assets have changed and testers need a new iOS binary. The current iOS production profile is configured in `eas.json`, and App Store Connect submission uses the `production` submit profile.
