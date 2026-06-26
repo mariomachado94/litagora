@@ -12,7 +12,7 @@ if (Platform.OS !== 'web' && Constants.appOwnership !== 'expo') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldPlaySound: false,
-      shouldSetBadge: false,
+      shouldSetBadge: true,
       shouldShowBanner: false,
       shouldShowList: false,
     }),
@@ -69,7 +69,13 @@ export async function registerPushTokenForUser(userId: string) {
     const finalPermissions =
       existingPermissions.status === 'granted'
         ? existingPermissions
-        : await Notifications.requestPermissionsAsync();
+        : await Notifications.requestPermissionsAsync({
+            ios: {
+              allowAlert: true,
+              allowBadge: true,
+              allowSound: true,
+            },
+          });
 
     if (finalPermissions.status !== 'granted') {
       return;
@@ -107,6 +113,18 @@ export async function registerPushTokenForUser(userId: string) {
   }
 }
 
+export async function setAppIconBadgeCount(count: number) {
+  if (!canUsePushNotificationsRuntime()) {
+    return;
+  }
+
+  try {
+    await Notifications.setBadgeCountAsync(Math.max(0, count));
+  } catch (error) {
+    console.warn('Failed to update app icon badge count.', error);
+  }
+}
+
 export async function deactivateCurrentDevicePushToken(userId: string) {
   if (!supabase || Platform.OS === 'web' || Constants.appOwnership === 'expo') {
     return;
@@ -130,4 +148,6 @@ export async function deactivateCurrentDevicePushToken(userId: string) {
   if (error) {
     console.warn('Failed to deactivate push token.', error.message);
   }
+
+  await setAppIconBadgeCount(0);
 }

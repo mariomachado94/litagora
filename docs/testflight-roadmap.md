@@ -106,6 +106,17 @@ npx eas-cli@latest submit --platform ios --profile production
 
 Goal: validate the product loop with a small number of real users, without waiting for full public-launch polish.
 
+### Repeat Build Runbook
+
+Use the README's "Ship A TestFlight Build" section for the current repeatable EAS command sequence.
+
+For the notification badge test build:
+
+- Apply `supabase/apply-push-notification-badges.sql`.
+- Deploy `supabase/functions/send-push-notification`.
+- Ship a new production iOS build because badge permission and foreground badge handling are client binary changes.
+- After Apple processing, add the build to TestFlight and verify app icon badges on a real iPhone.
+
 ### TestFlight Setup
 
 - [ ] Add TestFlight test information:

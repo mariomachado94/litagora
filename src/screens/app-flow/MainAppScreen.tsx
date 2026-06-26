@@ -7,7 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { Screen } from '@/src/components/Screen';
-import { canUsePushNotificationsRuntime } from '@/src/lib/notifications';
+import { canUsePushNotificationsRuntime, setAppIconBadgeCount } from '@/src/lib/notifications';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -258,6 +258,10 @@ export function MainAppScreen({
   useEffect(() => {
     void loadUnreadChatCount();
   }, [loadUnreadChatCount]);
+
+  useEffect(() => {
+    void setAppIconBadgeCount(pendingRequestCount + unreadChatCount);
+  }, [pendingRequestCount, unreadChatCount]);
 
   const refreshChatState = useCallback(() => {
     void loadUnreadChatCount();

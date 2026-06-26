@@ -122,6 +122,7 @@ SQL patch files for existing hosted Supabase projects:
 - `supabase/apply-accept-connection-request-rpc.sql`
 - `supabase/apply-match-uniqueness-and-rpc-only.sql`
 - `supabase/apply-user-library-books.sql`
+- `supabase/apply-push-notification-badges.sql`
 
 These were added because the Supabase project was created with automatic table exposure disabled. Fresh schema setup should use `supabase/schema.sql`.
 

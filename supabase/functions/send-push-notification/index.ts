@@ -43,6 +43,25 @@ function notificationType(payload: WebhookPayload) {
   return textValue(payload.record?.notification_type);
 }
 
+async function countRecipientBadgeItems(
+  supabase: ReturnType<typeof createClient>,
+  recipientId: string,
+) {
+  const { data, error } = await supabase.rpc('count_badge_items_for_user', {
+    p_user_id: recipientId,
+  });
+
+  if (error) {
+    console.warn('Failed to count badge items.', {
+      error: error.message,
+      recipientId,
+    });
+    return 0;
+  }
+
+  return typeof data === 'number' ? data : 0;
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -208,10 +227,12 @@ Deno.serve(async (request) => {
     return Response.json({ sent: 0 }, { headers: corsHeaders });
   }
 
+  const badge = await countRecipientBadgeItems(supabase, recipientId);
   const messages = pushTokens.map((to) => ({
     to,
     title,
     body,
+    badge,
     data,
     priority: 'high',
     sound: 'default',

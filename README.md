@@ -51,6 +51,46 @@ npm run ios
 npm run android
 ```
 
+## Ship A TestFlight Build
+
+Use this when code, native config, permissions, dependencies, or bundled assets have changed and testers need a new iOS binary. The current iOS production profile is configured in `eas.json`, and App Store Connect submission uses the `production` submit profile.
+
+Preflight:
+
+```bash
+npm run lint
+npx tsc --noEmit
+```
+
+Confirm the EAS account:
+
+```bash
+npx eas-cli@latest whoami
+```
+
+Build the production iOS binary:
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+```
+
+When the build succeeds, submit it to App Store Connect:
+
+```bash
+npx eas-cli@latest submit --platform ios --profile production
+```
+
+After submission:
+
+1. Wait for Apple processing in App Store Connect.
+2. In TestFlight, add the processed build to the internal or external tester group.
+3. Update "What to Test" for the build.
+4. Install from TestFlight on a real iPhone and smoke-test the changed flow.
+
+For notification badge changes specifically, apply `supabase/apply-push-notification-badges.sql` and deploy the `send-push-notification` Edge Function before testing the new build.
+
+More TestFlight context lives in [`docs/testflight-roadmap.md`](docs/testflight-roadmap.md).
+
 ## Landing Page
 
 The early-access landing page lives in `landing/`. It is a separate Vite + React app and is not part of the Expo app runtime.
