@@ -1,15 +1,29 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { BookArticlesCard } from '@/src/components/BookArticlesCard';
 import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
+import { ProfileLibraryBookModal } from '@/src/components/ProfileLibraryBookModal';
+import { ProfilePhotoPreviewModal } from '@/src/components/ProfilePhotoPreviewModal';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
-import { loadLibraryBooks } from '@/src/lib/libraryBooks';
+import {
+  emptyClassifiedBookArticles,
+  loadProfileBookContent,
+} from '@/src/lib/bookArticles';
+import { buildProfileBookBrowseList } from '@/src/lib/profileBookBrowseList';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
-import { ConnectionRequest, ConnectionRequestRow, LibraryBook, TopBook } from '@/src/types/domain';
+import {
+  BookArticle,
+  ClassifiedBookArticles,
+  ConnectionRequest,
+  ConnectionRequestRow,
+  LibraryBook,
+  TopBook,
+} from '@/src/types/domain';
 
 type RequestsScreenProps = {
   currentUserId: string;
@@ -296,6 +310,7 @@ export function RequestsScreen({
 type RequestDetailScreenProps = {
   currentUserId: string;
   onAccepted: () => void;
+  onOpenArticle: (article: BookArticle) => void;
   onRejected: () => void;
   request: ConnectionRequest;
 };
@@ -303,18 +318,46 @@ type RequestDetailScreenProps = {
 export function RequestDetailScreen({
   currentUserId,
   onAccepted,
+  onOpenArticle,
   onRejected,
   request,
 }: RequestDetailScreenProps) {
   const [isAcceptingRequest, setIsAcceptingRequest] = useState(false);
   const [isRejectingRequest, setIsRejectingRequest] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [isProfilePhotoPreviewVisible, setIsProfilePhotoPreviewVisible] = useState(false);
+  const [selectedLibraryBookId, setSelectedLibraryBookId] = useState<string | null>(null);
   const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
   const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
+  const [bookArticles, setBookArticles] = useState<ClassifiedBookArticles>(
+    emptyClassifiedBookArticles,
+  );
+  const [bookArticlesError, setBookArticlesError] = useState<string | null>(null);
   const profile = request.profiles;
   const profileId = profile?.id;
   const topBooks = libraryBooks.filter(
     (libraryBook): libraryBook is TopBook => libraryBook.top_shelf_position !== null,
+  );
+  const profileBookBrowseList = useMemo(
+    () =>
+      profile
+        ? buildProfileBookBrowseList({
+            activeBook: request.books,
+            libraryBooks,
+            userId: profile.id,
+          })
+        : libraryBooks,
+    [libraryBooks, profile, request.books],
+  );
+  const articlesByBookId = useMemo(
+    () =>
+      new Map(
+        [...bookArticles.top, ...bookArticles.library, ...bookArticles.archive].map((article) => [
+          article.book_id,
+          article,
+        ]),
+      ),
+    [bookArticles],
   );
 
   useEffect(() => {
@@ -325,24 +368,35 @@ export function RequestDetailScreen({
     let isMounted = true;
     const targetProfileId = profileId;
 
-    async function refreshLibraryBooks() {
+    async function refreshProfileBooks() {
       setLibraryBooksError(null);
+      setBookArticlesError(null);
 
-      const { libraryBooks: nextLibraryBooks, errorMessage } =
-        await loadLibraryBooks(targetProfileId);
+      const {
+        articles,
+        articlesErrorMessage,
+        libraryBooks: nextLibraryBooks,
+        libraryBooksErrorMessage,
+      } = await loadProfileBookContent(targetProfileId);
 
       if (!isMounted) {
         return;
       }
 
-      if (errorMessage) {
-        setLibraryBooksError(errorMessage);
+      if (libraryBooksErrorMessage) {
+        setLibraryBooksError(libraryBooksErrorMessage);
       } else {
         setLibraryBooks(nextLibraryBooks);
       }
+
+      if (articlesErrorMessage) {
+        setBookArticlesError(articlesErrorMessage);
+      } else {
+        setBookArticles(articles);
+      }
     }
 
-    refreshLibraryBooks();
+    refreshProfileBooks();
 
     return () => {
       isMounted = false;
@@ -394,9 +448,19 @@ export function RequestDetailScreen({
   }
 
   return (
-    <View style={styles.insetContentWithTopSpacing}>
+    <ScrollView
+      contentContainerStyle={styles.insetScrollContentWithTopSpacing}
+      style={styles.shellBody}>
       <View style={styles.profileHero}>
-        <ProfileAvatar profile={profile} size="large" />
+        {profile?.photo_url ? (
+          <Pressable
+            onPress={() => setIsProfilePhotoPreviewVisible(true)}
+            style={styles.profilePhotoPreviewTrigger}>
+            <ProfileAvatar profile={profile} size="large" />
+          </Pressable>
+        ) : (
+          <ProfileAvatar profile={profile} size="large" />
+        )}
         <Text style={styles.profileName}>
           {profile.display_name}
           {profile.age ? `, ${profile.age}` : ''}
@@ -419,10 +483,6 @@ export function RequestDetailScreen({
           <Text style={styles.readerActiveBookNoteText}>{request.intro_message}</Text>
         </View>
       ) : null}
-
-      {topBooks.length > 0 ? <TopBooksCard topBooks={topBooks} /> : null}
-      {libraryBooks.length > 0 ? <LibraryCard libraryBooks={libraryBooks} /> : null}
-      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
 
       {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
 
@@ -452,6 +512,59 @@ export function RequestDetailScreen({
           </View>
         </Pressable>
       </View>
-    </View>
+
+      {topBooks.length > 0 ? (
+        <TopBooksCard
+          onBookPress={(libraryBook) => setSelectedLibraryBookId(libraryBook.book_id)}
+          topBooks={topBooks}
+        />
+      ) : null}
+      {bookArticles.top.length > 0 ? (
+        <BookArticlesCard
+          articles={bookArticles.top}
+          emptyText="No top book articles"
+          onArticlePress={onOpenArticle}
+          title="Top Book Articles"
+        />
+      ) : null}
+      {libraryBooks.length > 0 ? (
+        <LibraryCard
+          libraryBooks={libraryBooks}
+          onBookPress={(libraryBook) => setSelectedLibraryBookId(libraryBook.book_id)}
+        />
+      ) : null}
+      {bookArticles.library.length > 0 ? (
+        <BookArticlesCard
+          articles={bookArticles.library}
+          emptyText="No library articles"
+          onArticlePress={onOpenArticle}
+          title="Library Articles"
+        />
+      ) : null}
+      {libraryBooksError ? <Text style={styles.errorText}>{libraryBooksError}</Text> : null}
+      {bookArticlesError ? <Text style={styles.errorText}>{bookArticlesError}</Text> : null}
+
+      {profile ? (
+        <ProfilePhotoPreviewModal
+          onClose={() => setIsProfilePhotoPreviewVisible(false)}
+          profile={profile}
+          visible={isProfilePhotoPreviewVisible}
+        />
+      ) : null}
+
+      {selectedLibraryBookId && profile ? (
+        <ProfileLibraryBookModal
+          articlesByBookId={articlesByBookId}
+          featuredBookLabel="Connection request context"
+          initialBookId={selectedLibraryBookId}
+          libraryBooks={profileBookBrowseList}
+          libraryTitle={`${profile.display_name}'s Library`}
+          nowReadingBookId={request.books?.id ?? null}
+          onClose={() => setSelectedLibraryBookId(null)}
+          onOpenArticle={onOpenArticle}
+          visible={Boolean(selectedLibraryBookId)}
+        />
+      ) : null}
+    </ScrollView>
   );
 }

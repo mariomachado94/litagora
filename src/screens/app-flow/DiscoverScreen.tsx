@@ -22,6 +22,7 @@ import { BookCover } from '@/src/components/BookCover';
 import { LibraryCard } from '@/src/components/LibraryCard';
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { ProfileLibraryBookModal } from '@/src/components/ProfileLibraryBookModal';
+import { ProfilePhotoPreviewModal } from '@/src/components/ProfilePhotoPreviewModal';
 import { TopBooksCard } from '@/src/components/TopBooksCard';
 import {
   emptyClassifiedBookArticles,
@@ -409,6 +410,7 @@ export function ProfileDetailScreen({
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestIntroMessage, setRequestIntroMessage] = useState('');
   const [isRequestModalVisible, setIsRequestModalVisible] = useState(false);
+  const [isProfilePhotoPreviewVisible, setIsProfilePhotoPreviewVisible] = useState(false);
   const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
   const [libraryBooksError, setLibraryBooksError] = useState<string | null>(null);
   const [bookArticles, setBookArticles] = useState<ClassifiedBookArticles>(
@@ -595,7 +597,15 @@ export function ProfileDetailScreen({
       keyboardShouldPersistTaps="handled"
       style={styles.shellBody}>
       <View style={styles.profileHero}>
-        <ProfileAvatar profile={profile} size="large" />
+        {profile.photo_url ? (
+          <Pressable
+            onPress={() => setIsProfilePhotoPreviewVisible(true)}
+            style={styles.profilePhotoPreviewTrigger}>
+            <ProfileAvatar profile={profile} size="large" />
+          </Pressable>
+        ) : (
+          <ProfileAvatar profile={profile} size="large" />
+        )}
         <Text style={styles.profileName}>
           {profile.display_name}
           {profile.age ? `, ${profile.age}` : ''}
@@ -734,6 +744,12 @@ export function ProfileDetailScreen({
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <ProfilePhotoPreviewModal
+        onClose={() => setIsProfilePhotoPreviewVisible(false)}
+        profile={profile}
+        visible={isProfilePhotoPreviewVisible}
+      />
 
       {selectedLibraryBookId ? (
         <ProfileLibraryBookModal

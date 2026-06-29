@@ -472,6 +472,18 @@ export function MainAppScreen({
                 setPendingRequestCount((currentCount) => Math.max(0, currentCount - 1));
                 navigation.goBack();
               }}
+              onOpenArticle={(article) => {
+                if (!article.books) {
+                  return;
+                }
+
+                navigation.navigate('ArticleEditor', {
+                  article,
+                  authorName: route.params.request.profiles?.display_name,
+                  book: article.books,
+                  isReadOnly: true,
+                });
+              }}
               onRejected={() => {
                 setPendingRequestCount((currentCount) => Math.max(0, currentCount - 1));
                 navigation.goBack();
