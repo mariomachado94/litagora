@@ -12,7 +12,7 @@ if (Platform.OS !== 'web' && Constants.appOwnership !== 'expo') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldPlaySound: false,
-      shouldSetBadge: true,
+      shouldSetBadge: false,
       shouldShowBanner: false,
       shouldShowList: false,
     }),

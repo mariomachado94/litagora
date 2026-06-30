@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
 import { Screen } from '@/src/components/Screen';
@@ -201,16 +201,22 @@ export function MainAppScreen({
 
   const loadPendingRequestCount = useCallback(async () => {
     if (!supabase) {
-      return;
+      return null;
     }
 
-    const { count } = await supabase
+    const { count, error } = await supabase
       .from('connection_requests')
       .select('id', { count: 'exact', head: true })
       .eq('to_user_id', userId)
       .eq('status', 'pending');
 
-    setPendingRequestCount(count ?? 0);
+    if (error) {
+      return null;
+    }
+
+    const nextCount = count ?? 0;
+    setPendingRequestCount(nextCount);
+    return nextCount;
   }, [userId]);
 
   useEffect(() => {
@@ -249,11 +255,18 @@ export function MainAppScreen({
 
   const loadUnreadChatCount = useCallback(async () => {
     if (!supabase) {
-      return;
+      return null;
     }
 
-    const { data } = await supabase.rpc('count_unread_messages');
-    setUnreadChatCount(typeof data === 'number' ? data : 0);
+    const { data, error } = await supabase.rpc('count_unread_messages');
+
+    if (error) {
+      return null;
+    }
+
+    const nextCount = typeof data === 'number' ? data : 0;
+    setUnreadChatCount(nextCount);
+    return nextCount;
   }, []);
 
   useEffect(() => {
@@ -263,6 +276,51 @@ export function MainAppScreen({
   useEffect(() => {
     void setAppIconBadgeCount(pendingRequestCount + unreadChatCount);
   }, [pendingRequestCount, unreadChatCount]);
+
+  const refreshBadgeState = useCallback(async () => {
+    const [nextPendingRequestCount, nextUnreadChatCount] = await Promise.all([
+      loadPendingRequestCount(),
+      loadUnreadChatCount(),
+    ]);
+
+    if (nextPendingRequestCount === null || nextUnreadChatCount === null) {
+      return;
+    }
+
+    await setAppIconBadgeCount(nextPendingRequestCount + nextUnreadChatCount);
+  }, [loadPendingRequestCount, loadUnreadChatCount]);
+
+  useEffect(() => {
+    if (!canUsePushNotificationsRuntime()) {
+      return;
+    }
+
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'active') {
+        void refreshBadgeState();
+      }
+    });
+
+    void refreshBadgeState();
+
+    return () => {
+      subscription.remove();
+    };
+  }, [refreshBadgeState]);
+
+  useEffect(() => {
+    if (!canUsePushNotificationsRuntime()) {
+      return;
+    }
+
+    const subscription = Notifications.addNotificationReceivedListener(() => {
+      void refreshBadgeState();
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [refreshBadgeState]);
 
   const refreshChatState = useCallback(() => {
     void loadUnreadChatCount();
