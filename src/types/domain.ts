@@ -1,6 +1,7 @@
 export type Profile = {
   id: string;
   display_name: string;
+  email?: string | null;
   age: number | null;
   bio: string | null;
   photo_url: string | null;
@@ -154,10 +155,12 @@ export type ChatListRow = {
   latest_message_created_at: string | null;
   unread_count: number;
   user_a_display_name: string;
+  user_a_email: string | null;
   user_a_age: number | null;
   user_a_bio: string | null;
   user_a_photo_url: string | null;
   user_b_display_name: string;
+  user_b_email: string | null;
   user_b_age: number | null;
   user_b_bio: string | null;
   user_b_photo_url: string | null;
@@ -166,6 +169,31 @@ export type ChatListRow = {
   book_title: string | null;
   book_author: string | null;
   book_cover_url: string | null;
+};
+
+export type ProfileSearchResultRow = {
+  profile_id: string;
+  display_name: string;
+  email: string | null;
+  age: number | null;
+  bio: string | null;
+  photo_url: string | null;
+  location_enabled: boolean;
+  active_book_id: string | null;
+  active_book_status: ActiveBookStatus | null;
+  active_book_note: string | null;
+  book_external_source: Book['external_source'] | null;
+  book_external_id: string | null;
+  book_title: string | null;
+  book_author: string | null;
+  book_cover_url: string | null;
+};
+
+export type ProfileSearchResult = {
+  activeBook: Book | null;
+  activeBookNote: string | null;
+  activeBookStatus: ActiveBookStatus | null;
+  profile: Profile;
 };
 
 export type SeedBook = Omit<Book, 'id'>;

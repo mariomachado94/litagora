@@ -27,9 +27,9 @@ import { ArticleEditorScreen, ArticlePickerScreen } from './BookArticleScreens';
 import { ChatsScreen, ChatThreadScreen, toChatMatch } from './ChatsScreen';
 import { DiscoverScreen, ProfileDetailScreen } from './DiscoverScreen';
 import { LibraryEditScreen } from './LibraryScreen';
+import { ProfileSearchScreen, ProfileTabScreen } from './ProfileTabScreen';
 import { RequestDetailScreen, RequestsScreen } from './RequestsScreen';
 import { ProfileEditScreen } from './ProfileEditScreen';
-import { SettingsScreen } from './SettingsScreen';
 import { TopBooksEditScreen } from './TopBooksScreen';
 
 type MainTabsParamList = {
@@ -50,6 +50,7 @@ type AppStackParamList = {
     profile: Profile;
     showRequestAction?: boolean;
   };
+  ProfileSearch: undefined;
   ProfileEdit: undefined;
   ActiveBookChange: undefined;
   LibraryEdit: undefined;
@@ -372,8 +373,9 @@ export function MainAppScreen({
                 }}
                 name="Profile">
                 {() => (
-                  <SettingsScreen
+                  <ProfileTabScreen
                     activeBookProfile={activeBookProfile}
+                    chatRefreshKey={chatRefreshKey}
                     onChangeActiveBook={() => navigation.navigate('ActiveBookChange')}
                     onEditLibrary={() => navigation.navigate('LibraryEdit')}
                     onEditProfile={() => navigation.navigate('ProfileEdit')}
@@ -390,7 +392,20 @@ export function MainAppScreen({
                         isReadOnly: false,
                       });
                     }}
+                    onOpenChat={(match) => navigation.navigate('ChatThread', { match })}
+                    onOpenProfile={(details) =>
+                      navigation.navigate('ProfileDetail', {
+                        activeBook: details.activeBook,
+                        activeBookNote: details.activeBookNote,
+                        activeBookStatus: details.activeBookStatus,
+                        contextLabel: details.showRequestAction === false ? 'Matched on' : undefined,
+                        profile: details.profile,
+                        showRequestAction: details.showRequestAction,
+                      })
+                    }
+                    onOpenSearch={() => navigation.navigate('ProfileSearch')}
                     onSignOut={onSignOut}
+                    onUnreadCountChange={setUnreadChatCount}
                     profile={currentProfile}
                     userId={userId}
                   />
@@ -518,6 +533,20 @@ export function MainAppScreen({
               }}
               profile={route.params.profile}
               showRequestAction={route.params.showRequestAction}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="ProfileSearch" options={{ title: 'Search profiles' }}>
+          {({ navigation }) => (
+            <ProfileSearchScreen
+              onOpenProfile={(details) =>
+                navigation.navigate('ProfileDetail', {
+                  activeBook: details.activeBook,
+                  activeBookNote: details.activeBookNote,
+                  activeBookStatus: details.activeBookStatus,
+                  profile: details.profile,
+                })
+              }
             />
           )}
         </Stack.Screen>

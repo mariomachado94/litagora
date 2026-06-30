@@ -353,6 +353,74 @@ export const styles = StyleSheet.create({
     fontWeight: '400',
     lineHeight: 20,
   },
+  profileSegmentedControlFrame: {
+    backgroundColor: palette.paper,
+    borderBottomColor: palette.line,
+    borderBottomWidth: 1,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  profileSegmentedControl: {
+    backgroundColor: palette.panel,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
+  profileSegmentButton: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+  },
+  profileSegmentButtonActive: {
+    backgroundColor: palette.accentDark,
+  },
+  profileSegmentButtonText: {
+    color: palette.mutedInk,
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 0,
+  },
+  profileSegmentButtonTextActive: {
+    color: '#ffffff',
+  },
+  profileConnectionsBody: {
+    flex: 1,
+    gap: 16,
+  },
+  profileConnectionsHeader: {
+    paddingHorizontal: 24,
+    paddingTop: 14,
+  },
+  profileSearchScreen: {
+    paddingTop: 14,
+  },
+  profileSearchInputFrame: {
+    marginHorizontal: 24,
+  },
+  profileSearchResultsList: {
+    borderTopColor: palette.line,
+    borderTopWidth: 1,
+    gap: 10,
+    paddingBottom: 18,
+  },
+  connectionEmailText: {
+    color: palette.mutedInk,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  connectionChatButton: {
+    alignItems: 'center',
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: 1,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
   dropdown: {
     backgroundColor: palette.panel,
     borderColor: palette.line,

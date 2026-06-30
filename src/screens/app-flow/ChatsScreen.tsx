@@ -48,6 +48,7 @@ export function toChatMatch(row: ChatListRow): ChatListMatch {
     userA: {
       id: row.user_a_id,
       display_name: row.user_a_display_name,
+      email: row.user_a_email,
       age: row.user_a_age,
       bio: row.user_a_bio,
       photo_url: row.user_a_photo_url,
@@ -55,6 +56,7 @@ export function toChatMatch(row: ChatListRow): ChatListMatch {
     userB: {
       id: row.user_b_id,
       display_name: row.user_b_display_name,
+      email: row.user_b_email,
       age: row.user_b_age,
       bio: row.user_b_bio,
       photo_url: row.user_b_photo_url,
