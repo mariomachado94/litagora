@@ -185,8 +185,8 @@ export const styles = StyleSheet.create({
   },
   brandTitle: {
     color: palette.accent,
+    fontFamily: 'Fraunces_800ExtraBold',
     fontSize: 52,
-    fontWeight: '900',
     letterSpacing: 0,
     lineHeight: 58,
     textAlign: 'center',

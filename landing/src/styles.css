@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "LitagoraFraunces";
+  font-style: normal;
+  font-weight: 800;
+  src: url("./assets/fonts/Fraunces_800ExtraBold.ttf") format("truetype");
+}
+
 :root {
   color: #191713;
   background: #f6f6f4;
@@ -50,8 +57,9 @@ main {
 
 .hero__brand {
   color: #c96442;
-  font-size: clamp(3rem, 7vw, 5.9rem);
-  font-weight: 900;
+  font-family: "LitagoraFraunces", Georgia, serif;
+  font-size: clamp(3.7rem, 8.5vw, 7.2rem);
+  font-weight: 800;
   letter-spacing: 0;
   line-height: 0.94;
   margin: 0 0 34px;
@@ -377,16 +385,24 @@ textarea:focus {
   }
 
   .phone-stack {
-    min-height: 520px;
+    aspect-ratio: auto;
+    min-height: 660px;
+    width: 100%;
+  }
+
+  .phone--screenshot {
+    top: 0;
   }
 
   .phone--front {
     left: 42%;
+    transform: translateX(-50%) rotate(2deg);
   }
 
   .phone--back {
-    left: 82%;
-    top: 40%;
+    left: 70%;
+    top: 34px;
+    transform: translateX(-50%) rotate(8deg) scale(0.76);
   }
 
   .screenshot-grid {
@@ -403,26 +419,55 @@ textarea:focus {
     padding-right: 18px;
   }
 
+  .hero {
+    gap: 36px;
+    padding-bottom: 56px;
+  }
+
+  .hero__brand {
+    font-size: clamp(3.25rem, 16vw, 4.4rem);
+    margin-bottom: 28px;
+  }
+
   h1 {
-    font-size: 3.05rem;
+    font-size: clamp(2.35rem, 11.5vw, 2.82rem);
+    line-height: 1.02;
+    max-width: 10ch;
+  }
+
+  .lede {
+    font-size: 1.02rem;
+    line-height: 1.45;
+    max-width: 22rem;
+  }
+
+  .hero__cta {
+    min-width: min(100%, 232px);
   }
 
   .phone-stack {
-    min-height: 470px;
+    aspect-ratio: auto;
+    margin-top: 6px;
+    min-height: 650px;
+    overflow: visible;
+    width: 100%;
   }
 
   .phone {
-    width: min(300px, 82vw);
+    width: min(260px, 69vw);
   }
 
   .phone--front {
-    left: 42%;
+    left: 39%;
+    top: 0;
+    transform: translateX(-50%) rotate(2deg);
   }
 
   .phone--back {
-    left: 82%;
-    top: 40%;
-    transform: translate(-50%, -50%) rotate(8deg) scale(0.82);
+    display: block;
+    left: 70%;
+    top: 30px;
+    transform: translateX(-50%) rotate(8deg) scale(0.8);
   }
 
   .form {
