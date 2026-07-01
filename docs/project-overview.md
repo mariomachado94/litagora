@@ -39,7 +39,7 @@ Implemented:
 - Connection request profile detail.
 - Accept connection request flow through a Postgres RPC that creates a match atomically.
 - Chats list from matches.
-- Plain-text chat thread with persisted messages.
+- Chat thread with persisted text, photo, and GIF messages.
 - Profile editing with profile photo upload through Supabase Storage.
 - Library selection and display, including Top Book Shelf as a positioned subset.
 - Optional connection request intro messages.
@@ -104,7 +104,7 @@ Key tables:
 - `user_library_books`: user book collection, including top-shelf position and profile badges.
 - `connection_requests`: pending/accepted/declined connection requests anchored to a book.
 - `matches`: durable 1:1 relationship after connection request acceptance.
-- `messages`: plain-text chat messages under a match.
+- `messages`: text and image/GIF chat messages under a match.
 
 Important design choices:
 
@@ -123,6 +123,7 @@ SQL patch files for existing hosted Supabase projects:
 - `supabase/apply-match-uniqueness-and-rpc-only.sql`
 - `supabase/apply-user-library-books.sql`
 - `supabase/apply-push-notification-badges.sql`
+- `supabase/apply-chat-media.sql`
 
 These were added because the Supabase project was created with automatic table exposure disabled. Fresh schema setup should use `supabase/schema.sql`.
 

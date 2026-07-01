@@ -86,8 +86,27 @@ create table public.messages (
   id uuid primary key default gen_random_uuid(),
   match_id uuid not null references public.matches(id) on delete cascade,
   sender_id uuid not null references public.profiles(id) on delete cascade,
-  body text not null check (length(trim(body)) > 0),
-  created_at timestamptz not null default now()
+  message_type text not null default 'text' check (message_type in ('text', 'image', 'gif')),
+  body text,
+  media_path text,
+  media_mime_type text,
+  media_size_bytes integer check (media_size_bytes is null or media_size_bytes > 0),
+  media_width integer check (media_width is null or media_width > 0),
+  media_height integer check (media_height is null or media_height > 0),
+  created_at timestamptz not null default now(),
+  check (
+    (
+      message_type = 'text'
+      and body is not null
+      and length(trim(body)) > 0
+      and media_path is null
+    )
+    or (
+      message_type in ('image', 'gif')
+      and media_path is not null
+      and length(trim(media_path)) > 0
+    )
+  )
 );
 
 create index messages_match_id_created_at_idx
@@ -555,7 +574,10 @@ returns table (
   latest_activity_at timestamptz,
   latest_message_id uuid,
   latest_message_sender_id uuid,
+  latest_message_type text,
   latest_message_body text,
+  latest_message_media_path text,
+  latest_message_media_mime_type text,
   latest_message_created_at timestamptz,
   unread_count integer,
   user_a_display_name text,
@@ -588,7 +610,10 @@ as $$
     coalesce(latest_message.created_at, matches.created_at) as latest_activity_at,
     latest_message.id as latest_message_id,
     latest_message.sender_id as latest_message_sender_id,
+    latest_message.message_type as latest_message_type,
     latest_message.body as latest_message_body,
+    latest_message.media_path as latest_message_media_path,
+    latest_message.media_mime_type as latest_message_media_mime_type,
     latest_message.created_at as latest_message_created_at,
     coalesce(unread_messages.unread_count, 0)::integer as unread_count,
     user_a.display_name as user_a_display_name,
@@ -616,7 +641,14 @@ as $$
     on chat_read_states.match_id = matches.id
     and chat_read_states.user_id = auth.uid()
   left join lateral (
-    select messages.id, messages.sender_id, messages.body, messages.created_at
+    select
+      messages.id,
+      messages.sender_id,
+      messages.message_type,
+      messages.body,
+      messages.media_path,
+      messages.media_mime_type,
+      messages.created_at
     from public.messages
     where messages.match_id = matches.id
     order by messages.created_at desc, messages.id desc
@@ -856,6 +888,10 @@ create policy "matched users can send messages"
   to authenticated
   with check (
     auth.uid() = sender_id
+    and (
+      media_path is null
+      or media_path like match_id::text || '/' || auth.uid()::text || '/%'
+    )
     and exists (
       select 1
       from public.matches
@@ -971,6 +1007,67 @@ create policy "visitors can join launch waitlist"
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
     and marketing_consent_at is not null
+  );
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'chat-media',
+  'chat-media',
+  false,
+  10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+create policy "matched users can read chat media"
+  on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'chat-media'
+    and exists (
+      select 1
+      from public.matches
+      where matches.id::text = (storage.foldername(name))[1]
+        and (matches.user_a_id = auth.uid() or matches.user_b_id = auth.uid())
+    )
+  );
+
+create policy "matched users can upload chat media"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'chat-media'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and exists (
+      select 1
+      from public.matches
+      where matches.id::text = (storage.foldername(name))[1]
+        and (matches.user_a_id = auth.uid() or matches.user_b_id = auth.uid())
+    )
+  );
+
+create policy "senders can update their chat media"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'chat-media'
+    and (storage.foldername(name))[2] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'chat-media'
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
+
+create policy "senders can delete their chat media"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'chat-media'
+    and (storage.foldername(name))[2] = auth.uid()::text
   );
 
 grant usage on schema public to authenticated;

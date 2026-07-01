@@ -129,7 +129,14 @@ export type Message = {
   id: string;
   match_id: string;
   sender_id: string;
-  body: string;
+  message_type: 'text' | 'image' | 'gif';
+  body: string | null;
+  media_path: string | null;
+  media_mime_type: string | null;
+  media_size_bytes: number | null;
+  media_width: number | null;
+  media_height: number | null;
+  media_url?: string | null;
   created_at: string;
 };
 
@@ -137,7 +144,10 @@ export type ChatListMatch = Match & {
   latest_activity_at: string;
   latest_message_id: string | null;
   latest_message_sender_id: string | null;
+  latest_message_type: Message['message_type'] | null;
   latest_message_body: string | null;
+  latest_message_media_path: string | null;
+  latest_message_media_mime_type: string | null;
   latest_message_created_at: string | null;
   unread_count: number;
 };
@@ -151,7 +161,10 @@ export type ChatListRow = {
   latest_activity_at: string;
   latest_message_id: string | null;
   latest_message_sender_id: string | null;
+  latest_message_type: Message['message_type'] | null;
   latest_message_body: string | null;
+  latest_message_media_path: string | null;
+  latest_message_media_mime_type: string | null;
   latest_message_created_at: string | null;
   unread_count: number;
   user_a_display_name: string;

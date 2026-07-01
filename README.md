@@ -117,7 +117,7 @@ After submission:
 3. Update "What to Test" for the build.
 4. Install from TestFlight on a real iPhone and smoke-test the changed flow.
 
-For notification badge changes specifically, apply `supabase/apply-push-notification-badges.sql` and deploy the `send-push-notification` Edge Function before testing the new build.
+For notification, badge, or chat media changes specifically, apply the matching SQL patch in `supabase/` and deploy the `send-push-notification` Edge Function before testing the new build.
 
 More TestFlight context lives in [`docs/testflight-roadmap.md`](docs/testflight-roadmap.md).
 
@@ -168,6 +168,44 @@ supabase/apply-launch-waitlist.sql
 The initial schema draft lives in `supabase/schema.sql`. It covers profiles, books, active book state, library books, connection requests, matches, and messages.
 
 If working against an existing hosted Supabase project, also check the SQL patch files in `supabase/`.
+
+## Supabase CLI
+
+The Supabase CLI is installed as a local dev dependency. Use the npm scripts so everyone runs the pinned project CLI instead of relying on a global install.
+
+First-time setup on a machine:
+
+```bash
+npm install
+npm run supabase:login
+npm run supabase:link
+```
+
+Check the linked remote function:
+
+```bash
+npm run supabase:functions:list
+```
+
+Apply an existing SQL patch to the linked hosted project:
+
+```bash
+npm run supabase:db:query -- --file supabase/apply-chat-media.sql
+```
+
+There is also a shortcut for the current chat media patch:
+
+```bash
+npm run supabase:db:apply:chat-media
+```
+
+Deploy the push notification Edge Function after changing `supabase/functions/send-push-notification`:
+
+```bash
+npm run supabase:functions:deploy:send-push
+```
+
+Do not use `supabase db push` for the existing `apply-*.sql` files unless they have been converted into timestamped migrations. This repo currently uses `supabase/schema.sql` as the fresh-project source of truth and focused patch files for existing hosted projects.
 
 ## Notes
 

@@ -31,6 +31,28 @@ function previewMessage(body: string) {
   return normalizedBody.length > 90 ? `${normalizedBody.slice(0, 87)}...` : normalizedBody;
 }
 
+function previewChatMessage({
+  body,
+  messageType,
+}: {
+  body: string | null;
+  messageType: string | null;
+}) {
+  if (body) {
+    return previewMessage(body);
+  }
+
+  if (messageType === 'gif') {
+    return 'Sent a GIF';
+  }
+
+  if (messageType === 'image') {
+    return 'Sent a photo';
+  }
+
+  return 'Sent a message';
+}
+
 function notificationType(payload: WebhookPayload) {
   if (payload.table === 'connection_requests' && payload.type === 'INSERT') {
     return 'connection_request.created';
@@ -133,8 +155,9 @@ Deno.serve(async (request) => {
     senderId = textValue(record.sender_id);
     const messageId = textValue(record.id);
     const messageBody = textValue(record.body);
+    const messageType = textValue(record.message_type) ?? 'text';
 
-    if (!matchId || !senderId || !messageId || !messageBody) {
+    if (!matchId || !senderId || !messageId) {
       return new Response('Invalid message payload.', { headers: corsHeaders, status: 400 });
     }
 
@@ -194,7 +217,7 @@ Deno.serve(async (request) => {
 
     const senderName = senderProfile?.display_name ?? 'New message';
     title = senderName;
-    body = previewMessage(messageBody);
+    body = previewChatMessage({ body: messageBody, messageType });
     data = { type, matchId, messageId };
   } else {
     console.log('Skipped unsupported push webhook event.', {

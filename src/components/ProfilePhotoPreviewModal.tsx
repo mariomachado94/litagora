@@ -26,9 +26,6 @@ export function ProfilePhotoPreviewModal({
           onPress={(event) => event.stopPropagation()}
           style={styles.profilePhotoPreviewModal}>
           <View style={styles.profilePhotoPreviewHeader}>
-            <Text numberOfLines={1} style={styles.profilePhotoPreviewTitle}>
-              {profile.display_name}
-            </Text>
             <Pressable onPress={onClose} style={styles.profilePhotoPreviewCloseButton}>
               <Text style={styles.profilePhotoPreviewCloseButtonText}>X</Text>
             </Pressable>

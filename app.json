@@ -52,7 +52,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Litagora to access your photos so you can choose a profile picture."
+          "photosPermission": "Allow Litagora to access your photos so you can choose a profile picture and send photos or GIFs in chats."
         }
       ],
       [

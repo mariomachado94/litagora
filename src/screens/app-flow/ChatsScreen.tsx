@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused } from '@react-navigation/native';
+import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +18,13 @@ import {
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { ProfileAvatar } from '@/src/components/ProfileAvatar';
+import {
+  createChatMediaSignedUrl,
+  deleteChatMedia,
+  LocalChatMedia,
+  pickChatMedia,
+  uploadChatMedia,
+} from '@/src/lib/chatMedia';
 import { supabase } from '@/src/lib/supabase';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
@@ -24,6 +33,20 @@ import { ChatListMatch, ChatListRow, Match, Message } from '@/src/types/domain';
 type SwipeableControls = {
   close: () => void;
 };
+
+const messageSelectFields = [
+  'id',
+  'match_id',
+  'sender_id',
+  'message_type',
+  'body',
+  'media_path',
+  'media_mime_type',
+  'media_size_bytes',
+  'media_width',
+  'media_height',
+  'created_at',
+].join(', ');
 
 type ChatsScreenProps = {
   currentUserId: string;
@@ -42,7 +65,10 @@ export function toChatMatch(row: ChatListRow): ChatListMatch {
     latest_activity_at: row.latest_activity_at,
     latest_message_id: row.latest_message_id,
     latest_message_sender_id: row.latest_message_sender_id,
+    latest_message_type: row.latest_message_type,
     latest_message_body: row.latest_message_body,
+    latest_message_media_path: row.latest_message_media_path,
+    latest_message_media_mime_type: row.latest_message_media_mime_type,
     latest_message_created_at: row.latest_message_created_at,
     unread_count: row.unread_count,
     userA: {
@@ -76,12 +102,26 @@ export function toChatMatch(row: ChatListRow): ChatListMatch {
 }
 
 function formatLatestMessagePreview(match: ChatListMatch, currentUserId: string) {
-  if (!match.latest_message_body) {
+  if (!match.latest_message_id) {
     return `Matched on ${match.books?.title ?? 'a shared book'}`;
   }
 
   const prefix = match.latest_message_sender_id === currentUserId ? 'You: ' : '';
-  return `${prefix}${match.latest_message_body}`;
+  const normalizedBody = match.latest_message_body?.trim();
+
+  if (normalizedBody) {
+    return `${prefix}${normalizedBody}`;
+  }
+
+  if (match.latest_message_type === 'gif') {
+    return `${prefix}GIF`;
+  }
+
+  if (match.latest_message_type === 'image') {
+    return `${prefix}Photo`;
+  }
+
+  return `${prefix}Message`;
 }
 
 function sumUnreadMatches(matches: ChatListMatch[]) {
@@ -336,9 +376,38 @@ function appendMessageOnce(currentMessages: Message[], nextMessage: Message) {
   );
 }
 
+async function resolveMessageMediaUrl(message: Message): Promise<Message> {
+  if (!message.media_path) {
+    return message;
+  }
+
+  const mediaUrl = await createChatMediaSignedUrl(message.media_path);
+  return { ...message, media_url: mediaUrl };
+}
+
+async function resolveMessagesMediaUrls(messages: Message[]) {
+  return Promise.all(messages.map(resolveMessageMediaUrl));
+}
+
+function replaceMessage(currentMessages: Message[], nextMessage: Message) {
+  return currentMessages.map((message) =>
+    message.id === nextMessage.id ? { ...message, ...nextMessage } : message,
+  );
+}
+
+function messageImageAspectRatio(message: Message) {
+  if (message.media_width && message.media_height) {
+    return Math.min(1.4, Math.max(0.72, message.media_width / message.media_height));
+  }
+
+  return 1;
+}
+
 export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: ChatThreadScreenProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageBody, setMessageBody] = useState('');
+  const [selectedMedia, setSelectedMedia] = useState<LocalChatMedia | null>(null);
+  const [viewingMediaMessage, setViewingMediaMessage] = useState<Message | null>(null);
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
@@ -389,7 +458,7 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
 
       const { data, error } = await supabase
         .from('messages')
-        .select('id, match_id, sender_id, body, created_at')
+        .select(messageSelectFields)
         .eq('match_id', match.id)
         .order('created_at', { ascending: true });
 
@@ -400,10 +469,21 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
       if (error) {
         setMessageError(error.message);
       } else {
-        const loadedMessages = (data ?? []) as Message[];
+        const loadedMessages = (data ?? []) as unknown as Message[];
+
         setMessages(loadedMessages);
         shouldScrollToBottomRef.current = loadedMessages.length > 0;
         void markCurrentMatchRead(loadedMessages[loadedMessages.length - 1]?.created_at ?? null);
+
+        void resolveMessagesMediaUrls(loadedMessages).then((resolvedMessages) => {
+          if (!isMounted) {
+            return;
+          }
+
+          setMessages((currentMessages) =>
+            resolvedMessages.reduce(replaceMessage, currentMessages),
+          );
+        });
       }
 
       setIsLoadingMessages(false);
@@ -430,8 +510,10 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
         (payload) => {
           const nextMessage = payload.new as Message;
 
-          setMessages((currentMessages) => appendMessageOnce(currentMessages, nextMessage));
-          shouldScrollToBottomRef.current = true;
+          void resolveMessageMediaUrl(nextMessage).then((resolvedMessage) => {
+            setMessages((currentMessages) => appendMessageOnce(currentMessages, resolvedMessage));
+            shouldScrollToBottomRef.current = true;
+          });
 
           if (nextMessage.sender_id !== currentUserId) {
             void markCurrentMatchRead(nextMessage.created_at);
@@ -457,6 +539,26 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
     };
   }, [scrollToBottom]);
 
+  async function chooseMedia() {
+    if (isSendingMessage) {
+      return;
+    }
+
+    const result = await pickChatMedia();
+
+    if (result.errorMessage) {
+      setMessageError(result.errorMessage);
+      return;
+    }
+
+    if (!result.media) {
+      return;
+    }
+
+    setSelectedMedia(result.media);
+    setMessageError(null);
+  }
+
   async function sendMessage() {
     if (!supabase) {
       return;
@@ -464,62 +566,155 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
 
     const normalizedBody = messageBody.trim();
 
-    if (!normalizedBody) {
-      setMessageError('Write a message first.');
+    if (!normalizedBody && !selectedMedia) {
+      setMessageError('Write a message or choose a photo first.');
       return;
     }
 
     setIsSendingMessage(true);
     setMessageError(null);
 
+    let uploadedMediaPath: string | null = null;
+
+    if (selectedMedia) {
+      const uploadResult = await uploadChatMedia({
+        matchId: match.id,
+        media: selectedMedia,
+        userId: currentUserId,
+      });
+
+      if (uploadResult.errorMessage || !uploadResult.path) {
+        setIsSendingMessage(false);
+        setMessageError(uploadResult.errorMessage ?? 'Could not upload selected media.');
+        return;
+      }
+
+      uploadedMediaPath = uploadResult.path;
+    }
+
+    const insertPayload: Record<string, unknown> = selectedMedia
+      ? {
+          match_id: match.id,
+          sender_id: currentUserId,
+          message_type: selectedMedia.type,
+          body: normalizedBody || null,
+          media_path: uploadedMediaPath,
+          media_mime_type: selectedMedia.mimeType,
+          media_size_bytes: selectedMedia.sizeBytes,
+          media_width: selectedMedia.width,
+          media_height: selectedMedia.height,
+        }
+      : {
+          match_id: match.id,
+          sender_id: currentUserId,
+          message_type: 'text' as const,
+          body: normalizedBody,
+        };
+
     const { data, error } = await supabase
       .from('messages')
-      .insert({
-        match_id: match.id,
-        sender_id: currentUserId,
-        body: normalizedBody,
-      })
-      .select('id, match_id, sender_id, body, created_at')
+      .insert(insertPayload)
+      .select(messageSelectFields)
       .single();
 
     setIsSendingMessage(false);
 
     if (error) {
+      if (uploadedMediaPath) {
+        void deleteChatMedia(uploadedMediaPath);
+      }
+
       setMessageError(error.message);
       return;
     }
 
-    setMessages((currentMessages) => appendMessageOnce(currentMessages, data as Message));
+    const nextMessage = await resolveMessageMediaUrl(data as unknown as Message);
+    setMessages((currentMessages) => appendMessageOnce(currentMessages, nextMessage));
     shouldScrollToBottomRef.current = true;
     setMessageBody('');
+    setSelectedMedia(null);
   }
 
   function renderComposer() {
+    const canSend = !isSendingMessage && Boolean(messageBody.trim() || selectedMedia);
+
     return (
-      <View style={styles.chatComposer}>
-        <TextInput
-          blurOnSubmit={false}
-          multiline
-          onChangeText={(value) => {
-            setMessageBody(value);
-            setMessageError(null);
-          }}
-          placeholder="Write a message"
-          placeholderTextColor={palette.mutedInk}
-          style={[styles.input, styles.composerInput]}
-          value={messageBody}
-        />
-        <Pressable
-          disabled={isSendingMessage}
-          onPress={sendMessage}
-          style={[styles.composerButton, isSendingMessage && styles.composerButtonDisabled]}>
-          {isSendingMessage ? (
-            <ActivityIndicator color="#ffffff" size="small" />
-          ) : (
-            <Ionicons color="#ffffff" name="arrow-up" size={20} />
-          )}
-        </Pressable>
+      <View style={styles.chatComposerShell}>
+        {selectedMedia ? (
+          <View style={styles.selectedChatMediaPreview}>
+            <Image
+              contentFit="cover"
+              source={{ uri: selectedMedia.uri }}
+              style={styles.selectedChatMediaImage}
+            />
+            <Pressable
+              disabled={isSendingMessage}
+              onPress={() => setSelectedMedia(null)}
+              style={styles.selectedChatMediaRemoveButton}>
+              <Ionicons color={palette.mutedInk} name="close" size={18} />
+            </Pressable>
+          </View>
+        ) : null}
+        <View style={styles.chatComposer}>
+          <Pressable
+            disabled={isSendingMessage}
+            onPress={chooseMedia}
+            style={[styles.composerIconButton, isSendingMessage && styles.composerButtonDisabled]}>
+            <Ionicons color={palette.accentDark} name="image-outline" size={21} />
+          </Pressable>
+          <TextInput
+            blurOnSubmit={false}
+            multiline
+            onChangeText={(value) => {
+              setMessageBody(value);
+              setMessageError(null);
+            }}
+            placeholder={selectedMedia ? 'Add a caption' : 'Write a message'}
+            placeholderTextColor={palette.mutedInk}
+            style={[styles.input, styles.composerInput]}
+            value={messageBody}
+          />
+          <Pressable
+            disabled={!canSend}
+            onPress={sendMessage}
+            style={[styles.composerButton, !canSend && styles.composerButtonDisabled]}>
+            {isSendingMessage ? (
+              <ActivityIndicator color="#ffffff" size="small" />
+            ) : (
+              <Ionicons color="#ffffff" name="arrow-up" size={20} />
+            )}
+          </Pressable>
+        </View>
       </View>
+    );
+  }
+
+  function renderMediaViewer() {
+    const mediaUrl = viewingMediaMessage?.media_url;
+
+    return (
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setViewingMediaMessage(null)}
+        transparent
+        visible={Boolean(mediaUrl)}>
+        <View style={styles.mediaViewerOverlay}>
+          <Pressable
+            accessibilityLabel="Close image"
+            onPress={() => setViewingMediaMessage(null)}
+            style={styles.mediaViewerCloseButton}>
+            <Ionicons color="#ffffff" name="close" size={26} />
+          </Pressable>
+          {mediaUrl ? (
+            <Image
+              cachePolicy="memory-disk"
+              contentFit="contain"
+              source={{ uri: mediaUrl }}
+              style={styles.mediaViewerImage}
+            />
+          ) : null}
+        </View>
+      </Modal>
     );
   }
 
@@ -550,14 +745,56 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
         ) : null}
         {messages.map((message) => {
           const isMine = message.sender_id === currentUserId;
+          const hasMedia = message.message_type === 'image' || message.message_type === 'gif';
 
           return (
             <View
               key={message.id}
-              style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
-              <Text style={[styles.messageText, isMine && styles.myMessageText]}>
-                {message.body}
-              </Text>
+              style={[
+                styles.messageBubble,
+                hasMedia ? styles.mediaMessageBubble : null,
+                isMine ? styles.myMessage : styles.theirMessage,
+              ]}>
+              {hasMedia ? (
+                message.media_url ? (
+                  <Pressable
+                    onPress={() => setViewingMediaMessage(message)}
+                    style={[
+                      styles.messageMediaFrame,
+                      { aspectRatio: messageImageAspectRatio(message) },
+                    ]}>
+                    <Image
+                      cachePolicy="memory-disk"
+                      contentFit="cover"
+                      source={{ uri: message.media_url }}
+                      style={styles.messageMediaImage}
+                      transition={120}
+                    />
+                  </Pressable>
+                ) : (
+                  <View
+                    style={[
+                      styles.messageMediaPlaceholder,
+                      { aspectRatio: messageImageAspectRatio(message) },
+                    ]}>
+                    <Ionicons
+                      color={isMine ? '#ffffff' : palette.mutedInk}
+                      name="image-outline"
+                      size={24}
+                    />
+                  </View>
+                )
+              ) : null}
+              {message.body ? (
+                <Text
+                  style={[
+                    styles.messageText,
+                    hasMedia ? styles.mediaMessageText : null,
+                    isMine && styles.myMessageText,
+                  ]}>
+                  {message.body}
+                </Text>
+              ) : null}
             </View>
           );
         })}
@@ -565,6 +802,7 @@ export function ChatThreadScreen({ currentUserId, match, onReadStateChange }: Ch
 
       {messageError ? <Text style={styles.composerErrorText}>{messageError}</Text> : null}
       {renderComposer()}
+      {renderMediaViewer()}
     </KeyboardAvoidingView>
   );
 }
