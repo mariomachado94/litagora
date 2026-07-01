@@ -292,6 +292,7 @@ legend {
 }
 
 input,
+select,
 textarea {
   background: #ffffff;
   border: 1px solid #ded8cf;
@@ -309,6 +310,7 @@ textarea {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   border-color: #c96442;
   box-shadow: 0 0 0 3px rgb(201 100 66 / 16%);

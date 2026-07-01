@@ -156,7 +156,14 @@ create index book_articles_author_id_idx
 
 create table public.launch_waitlist (
   id uuid primary key default gen_random_uuid(),
+  full_name text check (
+    full_name is null
+    or length(btrim(full_name)) between 1 and 160
+  ),
   email text not null check (position('@' in email) > 1),
+  launch_region text not null check (
+    launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
+  ),
   phone_type text not null check (phone_type in ('iphone', 'android')),
   planned_book_title text not null check (length(btrim(planned_book_title)) > 0),
   planned_book_author text,
@@ -1002,7 +1009,10 @@ create policy "visitors can join launch waitlist"
   on public.launch_waitlist for insert
   to anon
   with check (
+    length(btrim(full_name)) between 1 and 160
+    and
     length(btrim(email)) > 0
+    and launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
     and phone_type in ('iphone', 'android')
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')

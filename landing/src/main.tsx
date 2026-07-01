@@ -7,6 +7,8 @@ import './styles.css';
 
 type PhoneType = 'iphone' | 'android' | '';
 
+type LaunchRegion = 'bali_indonesia' | 'canada' | 'united_states' | 'other' | '';
+
 type ReadingPattern = 'occasional' | 'burst' | 'steady' | 'daily' | 'multiple_books' | '';
 
 type SubmissionState = 'idle' | 'submitting' | 'success' | 'duplicate' | 'error';
@@ -19,6 +21,13 @@ const readingPatternOptions: Array<{ label: string; value: Exclude<ReadingPatter
   { label: 'Multiple-books-at-once reader', value: 'multiple_books' },
 ];
 
+const launchRegionOptions: Array<{ label: string; value: Exclude<LaunchRegion, ''> }> = [
+  { label: 'Bali / Indonesia', value: 'bali_indonesia' },
+  { label: 'Canada', value: 'canada' },
+  { label: 'United States', value: 'united_states' },
+  { label: 'Other', value: 'other' },
+];
+
 function normalizeEmail(value: string) {
   return value.trim().toLowerCase();
 }
@@ -28,7 +37,9 @@ function isValidEmail(value: string) {
 }
 
 function App() {
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [launchRegion, setLaunchRegion] = useState<LaunchRegion>('');
   const [phoneType, setPhoneType] = useState<PhoneType>('');
   const [plannedBookTitle, setPlannedBookTitle] = useState('');
   const [plannedBookAuthor, setPlannedBookAuthor] = useState('');
@@ -44,9 +55,21 @@ function App() {
     event.preventDefault();
     setErrorMessage(null);
 
+    if (!fullName.trim()) {
+      setStatus('idle');
+      setErrorMessage('Enter your name.');
+      return;
+    }
+
     if (!isValidEmail(normalizedEmail)) {
       setStatus('idle');
       setErrorMessage('Enter a valid email address.');
+      return;
+    }
+
+    if (!launchRegion) {
+      setStatus('idle');
+      setErrorMessage('Choose where you would test Litagora from.');
       return;
     }
 
@@ -77,7 +100,9 @@ function App() {
     setStatus('submitting');
 
     const { error } = await supabase.from('launch_waitlist').insert({
+      full_name: fullName.trim(),
       email: normalizedEmail,
+      launch_region: launchRegion,
       phone_type: phoneType,
       planned_book_title: plannedBookTitle.trim(),
       planned_book_author: plannedBookAuthor.trim() || null,
@@ -208,6 +233,22 @@ function App() {
 
         <form className="form" onSubmit={submitWaitlist}>
           <label>
+            Full name
+            <input
+              autoComplete="name"
+              name="fullName"
+              onChange={(event) => {
+                setFullName(event.target.value);
+                setStatus('idle');
+                setErrorMessage(null);
+              }}
+              placeholder="Jane Reader"
+              type="text"
+              value={fullName}
+            />
+          </label>
+
+          <label>
             Email
             <input
               autoComplete="email"
@@ -222,6 +263,25 @@ function App() {
               type="email"
               value={email}
             />
+          </label>
+
+          <label>
+            Where would you test Litagora from?
+            <select
+              name="launchRegion"
+              onChange={(event) => {
+                setLaunchRegion(event.target.value as LaunchRegion);
+                setStatus('idle');
+                setErrorMessage(null);
+              }}
+              value={launchRegion}>
+              <option value="">Choose a location</option>
+              {launchRegionOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </label>
 
           <fieldset>
@@ -251,7 +311,7 @@ function App() {
           </fieldset>
 
           <label>
-            Book you would want to use it with
+            First book you would want to use Litagora with
             <input
               name="plannedBookTitle"
               onChange={(event) => {
@@ -299,11 +359,11 @@ function App() {
           </fieldset>
 
           <label>
-            Anything you want from a reading match? <span>optional</span>
+            What do you think of Litagora? <span>optional</span>
             <textarea
               name="notes"
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="A quick note is enough."
+              placeholder="Tell us what you like, what feels unclear, or what would make you excited to use it."
               rows={4}
               value={notes}
             />

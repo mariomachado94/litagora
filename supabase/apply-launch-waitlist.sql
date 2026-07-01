@@ -1,6 +1,8 @@
 create table if not exists public.launch_waitlist (
   id uuid primary key default gen_random_uuid(),
+  full_name text,
   email text not null check (position('@' in email) > 1),
+  launch_region text,
   phone_type text not null check (phone_type in ('iphone', 'android')),
   planned_book_title text not null check (length(btrim(planned_book_title)) > 0),
   planned_book_author text,
@@ -15,6 +17,32 @@ create table if not exists public.launch_waitlist (
 
 create unique index if not exists launch_waitlist_email_lower_key
   on public.launch_waitlist (lower(email));
+
+alter table public.launch_waitlist
+  add column if not exists full_name text;
+
+alter table public.launch_waitlist
+  add column if not exists launch_region text;
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_full_name_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_full_name_check
+  check (
+    full_name is null
+    or length(btrim(full_name)) between 1 and 160
+  );
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_launch_region_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_launch_region_check
+  check (
+    launch_region is null
+    or launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
+  );
 
 alter table public.launch_waitlist
   add column if not exists reading_pattern text;
@@ -41,7 +69,10 @@ create policy "visitors can join launch waitlist"
   on public.launch_waitlist for insert
   to anon
   with check (
+    length(btrim(full_name)) between 1 and 160
+    and
     length(btrim(email)) > 0
+    and launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
     and phone_type in ('iphone', 'android')
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
