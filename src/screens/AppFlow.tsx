@@ -448,6 +448,14 @@ export function SignedInScreen({ session }: { session: Session }) {
   }
 
   function signOut() {
+    if (Platform.OS === 'web') {
+      if (window.confirm('Sign out?\n\nYou can sign back in anytime.')) {
+        void completeSignOut();
+      }
+
+      return;
+    }
+
     Alert.alert('Sign out?', 'You can sign back in anytime.', [
       {
         text: 'Cancel',
