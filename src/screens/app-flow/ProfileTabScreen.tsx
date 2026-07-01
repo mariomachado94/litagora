@@ -180,9 +180,6 @@ function ConnectionRow({
         style={[styles.readerCard, styles.unifiedReaderCard, styles.unifiedListRow]}>
         <ProfileAvatar profile={profile} />
         <View style={styles.readerCardBody}>
-          <Text numberOfLines={1} style={styles.connectionEmailText}>
-            {profile.email ?? 'Email unavailable'}
-          </Text>
           <Text numberOfLines={1} style={styles.readerName}>
             {profile.display_name}
           </Text>
