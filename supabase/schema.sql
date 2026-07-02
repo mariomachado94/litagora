@@ -547,6 +547,14 @@ begin
           last_seen_at = now()
     returning id into next_push_token_id;
 
+  update public.push_tokens
+    set is_active = false,
+        updated_at = now()
+    where user_id = auth.uid()
+      and platform = p_platform
+      and id <> next_push_token_id
+      and is_active;
+
   return next_push_token_id;
 end;
 $$;
