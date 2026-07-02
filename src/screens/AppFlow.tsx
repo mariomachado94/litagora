@@ -53,6 +53,7 @@ export function SignedOutScreen() {
   const passwordInputRef = useRef<TextInput>(null);
   const isSubmitting = pendingAuthMode !== null || isSendingResetEmail;
   const isSignUp = authMode === 'sign-up';
+  const authRedirectUrl = Linking.createURL('/');
 
   function switchAuthMode(nextAuthMode: 'sign-in' | 'sign-up' | 'password-reset') {
     setAuthMode(nextAuthMode);
@@ -86,7 +87,13 @@ export function SignedOutScreen() {
     const result =
       mode === 'sign-in'
         ? await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
-        : await supabase.auth.signUp({ email: normalizedEmail, password });
+        : await supabase.auth.signUp({
+            email: normalizedEmail,
+            password,
+            options: {
+              emailRedirectTo: authRedirectUrl,
+            },
+          });
 
     setPendingAuthMode(null);
 
@@ -121,7 +128,7 @@ export function SignedOutScreen() {
     setErrorMessage(null);
 
     const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-      redirectTo: Linking.createURL('/'),
+      redirectTo: authRedirectUrl,
     });
 
     setIsSendingResetEmail(false);

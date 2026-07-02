@@ -54,7 +54,8 @@ Goal: get a valid Litagora build into App Store Connect/TestFlight as quickly as
 
 ### Backend And Environment
 
-- [x] Use the current working Supabase project unless there is a concrete reason to create a separate beta project now.
+- [x] Use a production Supabase project for friend testing because tester data should carry forward into public launch.
+- [x] Keep the current working Supabase project as development data unless it is intentionally promoted.
 - [ ] Confirm the target Supabase project has the current schema/patches needed by the app.
 - [ ] Confirm Supabase Auth email signup/signin works for tester accounts.
 - [x] Configure EAS environment variables for production builds:
@@ -163,7 +164,8 @@ Goal: prepare for a wider TestFlight link or public-facing beta where polish, pr
 
 ### Backend And Operations
 
-- [ ] Create a separate beta Supabase project only if the current project is risky to expose to testers or if data separation becomes operationally useful.
+- [ ] Keep friend testing on production Supabase unless there is a concrete reason to make the data disposable.
+- [ ] Create a separate staging Supabase project only when migration rehearsal or release QA needs justify it.
 - [ ] Confirm Storage buckets/policies and RLS behavior for tester data.
 - [ ] Decide how beta feedback and bugs will be tracked.
 - [ ] Keep TestFlight "What to Test" notes updated for each build.

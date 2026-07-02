@@ -29,14 +29,18 @@ Create local environment variables:
 
 ```bash
 cp .env.example .env
+cp env/dev.example env/dev.local
+cp env/prod.example env/prod.local
 ```
 
-Fill in:
+Fill `.env` and `env/dev.local` with development Supabase values. Fill `env/prod.local` with production Supabase values for local smoke tests. These local files are ignored by git.
 
 ```bash
-EXPO_PUBLIC_SUPABASE_URL=
-EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 ```
+
+Use `KEY=value` syntax in env files, not `KEY: value`.
 
 Start the app:
 
@@ -50,6 +54,15 @@ For native targets:
 npm run ios
 npm run android
 ```
+
+To explicitly choose the backend for local web smoke tests:
+
+```bash
+npm run web:dev
+npm run web:prod
+```
+
+`web:prod` exports a production web bundle and serves it at `http://localhost:8099` so Expo dev-mode dotenv merging cannot fall back to local development values.
 
 ## Build A Development Client
 
@@ -71,8 +84,10 @@ npx eas-cli@latest build --platform ios --profile development
 Install the build from the EAS link or QR code on your iPhone, then start Metro for the development client:
 
 ```bash
-npx expo start --dev-client
+npm run dev-client:dev
 ```
+
+Use TestFlight for native production-backend testing. Expo dev-server mode can merge root `.env` values during bundling, so `web:prod` uses a production web export instead of `expo start --web`.
 
 For Android:
 
@@ -84,6 +99,8 @@ npx expo start --dev-client
 ## Ship A TestFlight Build
 
 Use this when code, native config, permissions, dependencies, or bundled assets have changed and testers need a new iOS binary. The current iOS production profile is configured in `eas.json`, and App Store Connect submission uses the `production` submit profile.
+
+Friend testers use the production backend because their accounts, matches, chats, and media are intended to carry forward into public launch. Keep local development and dev-client testing pointed at the development Supabase project. The backend runbook lives in [`docs/backend-environments.md`](docs/backend-environments.md).
 
 Preflight:
 
@@ -178,7 +195,7 @@ First-time setup on a machine:
 ```bash
 npm install
 npm run supabase:login
-npm run supabase:link
+npm run supabase:link:dev
 ```
 
 Check the linked remote function:
@@ -203,6 +220,14 @@ Deploy the push notification Edge Function after changing `supabase/functions/se
 
 ```bash
 npm run supabase:functions:deploy:send-push
+```
+
+The push function is deployed with JWT verification disabled because database triggers authenticate with `PUSH_WEBHOOK_SECRET` instead of a Supabase user JWT.
+
+The CLI links one Supabase project at a time. Before applying SQL patches or deploying functions to production, intentionally relink:
+
+```bash
+npm run supabase:link -- --project-ref <production-project-ref>
 ```
 
 Do not use `supabase db push` for the existing `apply-*.sql` files unless they have been converted into timestamped migrations. This repo currently uses `supabase/schema.sql` as the fresh-project source of truth and focused patch files for existing hosted projects.

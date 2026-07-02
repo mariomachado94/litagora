@@ -1,0 +1,5 @@
+# Local production Supabase values for smoke-testing production from this machine.
+# Do not put service-role keys here.
+EXPO_PUBLIC_SUPABASE_URL=
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+EXPO_PUBLIC_EAS_PROJECT_ID=
