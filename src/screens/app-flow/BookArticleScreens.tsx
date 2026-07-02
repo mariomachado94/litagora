@@ -350,91 +350,100 @@ export function ArticleEditorScreen({
     );
   }
 
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+  const editorContent = (
+    <ScrollView
+      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+      contentContainerStyle={[
+        styles.insetScrollContentWithTopSpacing,
+        styles.articleEditorScrollContent,
+      ]}
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      ref={editorScrollViewRef}
       style={styles.shellBody}>
-      <ScrollView
-        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={[
-          styles.insetScrollContentWithTopSpacing,
-          styles.articleEditorScrollContent,
-        ]}
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        ref={editorScrollViewRef}
-        style={styles.shellBody}>
-        <View style={styles.selectedBookPreview}>
-          <BookCover coverUrl={book.cover_url} title={book.title} variant="active" />
-          <View style={styles.bookOptionText}>
-            <Text style={styles.cardLabel}>Writing about</Text>
-            <Text style={styles.cardTitle}>{book.title}</Text>
-            <Text style={styles.cardMeta}>{book.author ?? 'Unknown author'}</Text>
-          </View>
+      <View style={styles.selectedBookPreview}>
+        <BookCover coverUrl={book.cover_url} title={book.title} variant="active" />
+        <View style={styles.bookOptionText}>
+          <Text style={styles.cardLabel}>Writing about</Text>
+          <Text style={styles.cardTitle}>{book.title}</Text>
+          <Text style={styles.cardMeta}>{book.author ?? 'Unknown author'}</Text>
         </View>
+      </View>
 
-        <View style={styles.articleFormattingPanel}>
-          <Text style={styles.cardLabel}>Formatting</Text>
-          <View style={styles.articleFormattingExamples}>
-            {articleFormattingExamples.map((example) => (
-              <View key={example} style={styles.articleFormattingExample}>
-                <Text style={styles.articleFormattingExampleText}>{example}</Text>
-              </View>
-            ))}
-          </View>
+      <View style={styles.articleFormattingPanel}>
+        <Text style={styles.cardLabel}>Formatting</Text>
+        <View style={styles.articleFormattingExamples}>
+          {articleFormattingExamples.map((example) => (
+            <View key={example} style={styles.articleFormattingExample}>
+              <Text style={styles.articleFormattingExampleText}>{example}</Text>
+            </View>
+          ))}
         </View>
+      </View>
 
-        <View style={styles.articleEditorActionRow}>
+      <View style={styles.articleEditorActionRow}>
+        <Pressable
+          accessibilityLabel="Save article"
+          disabled={isSaving || isDeleting}
+          onPress={saveArticle}
+          style={[styles.articleEditorSaveButton, (isSaving || isDeleting) && styles.disabled]}>
+          <View style={styles.buttonContent}>
+            {isSaving ? (
+              <ActivityIndicator color="#ffffff" size="small" />
+            ) : (
+              <Ionicons color="#ffffff" name="save-outline" size={18} />
+            )}
+            <Text style={styles.buttonText}>Save</Text>
+          </View>
+        </Pressable>
+      </View>
+
+      <View
+        onLayout={(event) => {
+          inputLayoutYRef.current = event.nativeEvent.layout.y;
+        }}>
+        <TextInput
+          defaultValue={initialBodyMarkdown}
+          multiline
+          onChangeText={updateBodyMarkdown}
+          onFocus={scrollEditorOnFocus}
+          placeholder="Write your article..."
+          placeholderTextColor={palette.mutedInk}
+          scrollEnabled
+          style={[styles.input, styles.articleEditorInput, { maxHeight: editorMaxHeight }]}
+          textAlignVertical="top"
+        />
+      </View>
+
+      <MarkdownContent markdown={previewMarkdown || 'Preview will appear here.'} />
+
+      {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+
+      {article ? (
+        <View style={styles.actions}>
           <Pressable
-            accessibilityLabel="Save article"
             disabled={isSaving || isDeleting}
-            onPress={saveArticle}
-            style={[styles.articleEditorSaveButton, (isSaving || isDeleting) && styles.disabled]}>
+            onPress={confirmDeleteArticle}
+            style={[styles.secondaryButton, (isSaving || isDeleting) && styles.disabled]}>
             <View style={styles.buttonContent}>
-              {isSaving ? (
-                <ActivityIndicator color="#ffffff" size="small" />
-              ) : (
-                <Ionicons color="#ffffff" name="save-outline" size={18} />
-              )}
-              <Text style={styles.buttonText}>Save</Text>
+              {isDeleting ? <ActivityIndicator color={palette.accent} size="small" /> : null}
+              <Text style={styles.destructiveButtonText}>Delete article</Text>
             </View>
           </Pressable>
         </View>
+      ) : null}
+    </ScrollView>
+  );
 
-        <View onLayout={(event) => {
-          inputLayoutYRef.current = event.nativeEvent.layout.y;
-        }}>
-          <TextInput
-            defaultValue={initialBodyMarkdown}
-            multiline
-            onChangeText={updateBodyMarkdown}
-            onFocus={scrollEditorOnFocus}
-            placeholder="Write your article..."
-            placeholderTextColor={palette.mutedInk}
-            scrollEnabled
-            style={[styles.input, styles.articleEditorInput, { maxHeight: editorMaxHeight }]}
-            textAlignVertical="top"
-          />
-        </View>
+  // On iOS, let the ScrollView own keyboard insets; wrapping it in KeyboardAvoidingView
+  // can double-apply the keyboard adjustment after native alerts blur and refocus the input.
+  if (Platform.OS === 'ios') {
+    return editorContent;
+  }
 
-        <MarkdownContent markdown={previewMarkdown || 'Preview will appear here.'} />
-
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-
-        {article ? (
-          <View style={styles.actions}>
-            <Pressable
-              disabled={isSaving || isDeleting}
-              onPress={confirmDeleteArticle}
-              style={[styles.secondaryButton, (isSaving || isDeleting) && styles.disabled]}>
-              <View style={styles.buttonContent}>
-                {isDeleting ? <ActivityIndicator color={palette.accent} size="small" /> : null}
-                <Text style={styles.destructiveButtonText}>Delete article</Text>
-              </View>
-            </Pressable>
-          </View>
-        ) : null}
-      </ScrollView>
+  return (
+    <KeyboardAvoidingView behavior="height" style={styles.shellBody}>
+      {editorContent}
     </KeyboardAvoidingView>
   );
 }
