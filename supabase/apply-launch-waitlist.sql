@@ -6,6 +6,8 @@ create table if not exists public.launch_waitlist (
   phone_type text not null check (phone_type in ('iphone', 'android')),
   planned_book_title text not null check (length(btrim(planned_book_title)) > 0),
   planned_book_author text,
+  planned_book_external_source text,
+  planned_book_external_id text,
   reading_pattern text not null check (
     reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
   ),
@@ -25,6 +27,12 @@ alter table public.launch_waitlist
   add column if not exists launch_region text;
 
 alter table public.launch_waitlist
+  add column if not exists planned_book_external_source text;
+
+alter table public.launch_waitlist
+  add column if not exists planned_book_external_id text;
+
+alter table public.launch_waitlist
   drop constraint if exists launch_waitlist_full_name_check;
 
 alter table public.launch_waitlist
@@ -37,11 +45,41 @@ alter table public.launch_waitlist
 alter table public.launch_waitlist
   drop constraint if exists launch_waitlist_launch_region_check;
 
+update public.launch_waitlist
+set launch_region = case launch_region
+  when 'bali_indonesia' then 'ID'
+  when 'canada' then 'CA'
+  when 'united_states' then 'US'
+  else launch_region
+end
+where launch_region in ('bali_indonesia', 'canada', 'united_states');
+
 alter table public.launch_waitlist
   add constraint launch_waitlist_launch_region_check
   check (
     launch_region is null
-    or launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
+    or launch_region = 'other'
+    or launch_region ~ '^[A-Z]{2}$'
+  );
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_planned_book_external_source_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_planned_book_external_source_check
+  check (
+    planned_book_external_source is null
+    or planned_book_external_source = 'open_library'
+  );
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_planned_book_external_id_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_planned_book_external_id_check
+  check (
+    planned_book_external_id is null
+    or length(btrim(planned_book_external_id)) > 0
   );
 
 alter table public.launch_waitlist
@@ -72,8 +110,10 @@ create policy "visitors can join launch waitlist"
     length(btrim(full_name)) between 1 and 160
     and
     length(btrim(email)) > 0
-    and launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
+    and (launch_region = 'other' or launch_region ~ '^[A-Z]{2}$')
     and phone_type in ('iphone', 'android')
+    and planned_book_external_source = 'open_library'
+    and length(btrim(planned_book_external_id)) > 0
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
     and marketing_consent_at is not null

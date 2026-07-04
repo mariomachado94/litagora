@@ -164,7 +164,7 @@ button:disabled {
 }
 
 .phone--back {
-  left: 88%;
+  left: 68%;
   opacity: 0.92;
   top: 40%;
   transform: translate(-50%, -50%) rotate(8deg) scale(0.88);
@@ -274,6 +274,7 @@ button:disabled {
 }
 
 label,
+.form-field,
 fieldset {
   border: 0;
   color: #191713;
@@ -289,6 +290,16 @@ legend {
   color: #666056;
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+.field-error {
+  color: #9b2c2c;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.form-field > label {
+  display: block;
 }
 
 input,
@@ -314,6 +325,98 @@ select:focus,
 textarea:focus {
   border-color: #c96442;
   box-shadow: 0 0 0 3px rgb(201 100 66 / 16%);
+}
+
+.book-search-input-wrap {
+  position: relative;
+}
+
+.book-search-input-wrap input {
+  padding-right: 44px;
+}
+
+.book-search-spinner {
+  animation: book-search-spin 0.7s linear infinite;
+  border: 2px solid #ded8cf;
+  border-top-color: #c96442;
+  border-radius: 999px;
+  height: 18px;
+  position: absolute;
+  right: 14px;
+  top: calc(50% - 9px);
+  width: 18px;
+}
+
+@keyframes book-search-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.book-search-results {
+  border: 1px solid #ded8cf;
+  border-radius: 8px;
+  display: grid;
+  overflow: hidden;
+}
+
+.book-search-result {
+  align-items: center;
+  background: #ffffff;
+  border: 0;
+  border-bottom: 1px solid #ded8cf;
+  border-radius: 0;
+  color: #191713;
+  display: flex;
+  gap: 12px;
+  font-weight: 800;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.book-search-result:last-child {
+  border-bottom: 0;
+}
+
+.book-search-result:hover {
+  background: #f6efe8;
+  border-color: #ded8cf;
+}
+
+.book-search-cover {
+  aspect-ratio: 2 / 3;
+  background: #f6f6f4;
+  border: 1px solid #ded8cf;
+  border-radius: 4px;
+  flex: 0 0 44px;
+  object-fit: cover;
+  width: 44px;
+}
+
+.book-search-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.book-search-result small {
+  color: #666056;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.book-search-status,
+.selected-book {
+  color: #666056;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.book-search-status--error {
+  color: #9b2c2c;
 }
 
 .segmented {
@@ -375,7 +478,27 @@ textarea:focus {
   font-size: 0.9rem;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1280px) and (min-width: 921px) {
+  .hero {
+    gap: 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.72fr);
+  }
+
+  .phone-stack {
+    min-height: clamp(460px, 52vw, 540px);
+  }
+
+  .phone {
+    width: clamp(280px, 30vw, 320px);
+  }
+
+  .phone--back {
+    left: 66%;
+    transform: translate(-50%, -50%) rotate(8deg) scale(0.84);
+  }
+}
+
+@media (max-width: 920px) {
   .hero,
   .signup {
     grid-template-columns: 1fr;

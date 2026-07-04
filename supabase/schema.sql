@@ -162,11 +162,20 @@ create table public.launch_waitlist (
   ),
   email text not null check (position('@' in email) > 1),
   launch_region text not null check (
-    launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
+    launch_region = 'other'
+    or launch_region ~ '^[A-Z]{2}$'
   ),
   phone_type text not null check (phone_type in ('iphone', 'android')),
   planned_book_title text not null check (length(btrim(planned_book_title)) > 0),
   planned_book_author text,
+  planned_book_external_source text check (
+    planned_book_external_source is null
+    or planned_book_external_source = 'open_library'
+  ),
+  planned_book_external_id text check (
+    planned_book_external_id is null
+    or length(btrim(planned_book_external_id)) > 0
+  ),
   reading_pattern text not null check (
     reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
   ),
@@ -1044,8 +1053,10 @@ create policy "visitors can join launch waitlist"
     length(btrim(full_name)) between 1 and 160
     and
     length(btrim(email)) > 0
-    and launch_region in ('bali_indonesia', 'canada', 'united_states', 'other')
+    and (launch_region = 'other' or launch_region ~ '^[A-Z]{2}$')
     and phone_type in ('iphone', 'android')
+    and planned_book_external_source = 'open_library'
+    and length(btrim(planned_book_external_id)) > 0
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
     and marketing_consent_at is not null

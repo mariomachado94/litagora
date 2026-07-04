@@ -1,17 +1,25 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import {
+  MIN_BOOK_SEARCH_QUERY_LENGTH,
+  WaitlistBook,
+  searchOpenLibraryBooks,
+} from './bookSearch';
 import { PRODUCT_NAME } from './config';
+import { LaunchRegion, countryOptions } from './countryOptions';
 import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
 
 type PhoneType = 'iphone' | 'android' | '';
 
-type LaunchRegion = 'bali_indonesia' | 'canada' | 'united_states' | 'other' | '';
-
 type ReadingPattern = 'occasional' | 'burst' | 'steady' | 'daily' | 'multiple_books' | '';
 
 type SubmissionState = 'idle' | 'submitting' | 'success' | 'duplicate' | 'error';
+
+type FieldErrors = Partial<
+  Record<'fullName' | 'email' | 'launchRegion' | 'phoneType' | 'selectedBook' | 'readingPattern', string>
+>;
 
 const readingPatternOptions: Array<{ label: string; value: Exclude<ReadingPattern, ''> }> = [
   { label: 'Occasional reader', value: 'occasional' },
@@ -19,13 +27,6 @@ const readingPatternOptions: Array<{ label: string; value: Exclude<ReadingPatter
   { label: 'Steady reader', value: 'steady' },
   { label: 'Daily reader', value: 'daily' },
   { label: 'Multiple-books-at-once reader', value: 'multiple_books' },
-];
-
-const launchRegionOptions: Array<{ label: string; value: Exclude<LaunchRegion, ''> }> = [
-  { label: 'Bali / Indonesia', value: 'bali_indonesia' },
-  { label: 'Canada', value: 'canada' },
-  { label: 'United States', value: 'united_states' },
-  { label: 'Other', value: 'other' },
 ];
 
 function normalizeEmail(value: string) {
@@ -41,53 +42,116 @@ function App() {
   const [email, setEmail] = useState('');
   const [launchRegion, setLaunchRegion] = useState<LaunchRegion>('');
   const [phoneType, setPhoneType] = useState<PhoneType>('');
-  const [plannedBookTitle, setPlannedBookTitle] = useState('');
-  const [plannedBookAuthor, setPlannedBookAuthor] = useState('');
+  const [bookSearchQuery, setBookSearchQuery] = useState('');
+  const [bookSearchResults, setBookSearchResults] = useState<WaitlistBook[]>([]);
+  const [selectedBook, setSelectedBook] = useState<WaitlistBook | null>(null);
+  const [isBookSearching, setIsBookSearching] = useState(false);
+  const [bookSearchErrorMessage, setBookSearchErrorMessage] = useState<string | null>(null);
   const [readingPattern, setReadingPattern] = useState<ReadingPattern>('');
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<SubmissionState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const normalizedEmail = useMemo(() => normalizeEmail(email), [email]);
   const isSubmitting = status === 'submitting';
+
+  useEffect(() => {
+    const normalizedQuery = bookSearchQuery.trim();
+
+    if (selectedBook && normalizedQuery === selectedBook.title) {
+      setBookSearchResults([]);
+      setBookSearchErrorMessage(null);
+      setIsBookSearching(false);
+      return;
+    }
+
+    if (normalizedQuery.length < MIN_BOOK_SEARCH_QUERY_LENGTH) {
+      setBookSearchResults([]);
+      setBookSearchErrorMessage(null);
+      setIsBookSearching(false);
+      return;
+    }
+
+    const abortController = new AbortController();
+    let isCurrent = true;
+
+    setBookSearchResults([]);
+    setBookSearchErrorMessage(null);
+    setIsBookSearching(true);
+
+    const timeoutId = window.setTimeout(() => {
+      searchOpenLibraryBooks(normalizedQuery, abortController.signal)
+        .then((books) => {
+          if (isCurrent) {
+            setBookSearchResults(books);
+          }
+        })
+        .catch((error: unknown) => {
+          if (abortController.signal.aborted || !isCurrent) {
+            return;
+          }
+
+          setBookSearchResults([]);
+          setBookSearchErrorMessage(
+            error instanceof Error ? error.message : 'Book search failed.',
+          );
+        })
+        .finally(() => {
+          if (isCurrent) {
+            setIsBookSearching(false);
+          }
+        });
+    }, 450);
+
+    return () => {
+      isCurrent = false;
+      window.clearTimeout(timeoutId);
+      abortController.abort();
+    };
+  }, [bookSearchQuery, selectedBook]);
 
   async function submitWaitlist(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
 
+    const nextFieldErrors: FieldErrors = {};
+
     if (!fullName.trim()) {
-      setStatus('idle');
-      setErrorMessage('Enter your name.');
-      return;
+      nextFieldErrors.fullName = 'Enter your name.';
     }
 
     if (!isValidEmail(normalizedEmail)) {
-      setStatus('idle');
-      setErrorMessage('Enter a valid email address.');
-      return;
+      nextFieldErrors.email = 'Enter a valid email address.';
     }
 
     if (!launchRegion) {
-      setStatus('idle');
-      setErrorMessage('Choose where you would test Litagora from.');
-      return;
+      nextFieldErrors.launchRegion = 'Choose where you are reading from.';
     }
 
     if (!phoneType) {
-      setStatus('idle');
-      setErrorMessage('Choose iPhone or Android.');
-      return;
+      nextFieldErrors.phoneType = 'Choose iPhone or Android.';
     }
 
-    if (!plannedBookTitle.trim()) {
-      setStatus('idle');
-      setErrorMessage('Add the book you would want to use the app with.');
-      return;
+    if (!selectedBook) {
+      nextFieldErrors.selectedBook = 'Choose a book from the search results.';
     }
 
     if (!readingPattern) {
+      nextFieldErrors.readingPattern = 'Choose the kind of reader you are.';
+    }
+
+    setFieldErrors(nextFieldErrors);
+
+    if (Object.keys(nextFieldErrors).length > 0) {
       setStatus('idle');
-      setErrorMessage('Choose the kind of reader you are.');
+      setErrorMessage('Complete the highlighted required fields.');
+      return;
+    }
+
+    const bookToSubmit = selectedBook;
+
+    if (!bookToSubmit) {
       return;
     }
 
@@ -104,8 +168,10 @@ function App() {
       email: normalizedEmail,
       launch_region: launchRegion,
       phone_type: phoneType,
-      planned_book_title: plannedBookTitle.trim(),
-      planned_book_author: plannedBookAuthor.trim() || null,
+      planned_book_external_source: bookToSubmit.external_source,
+      planned_book_external_id: bookToSubmit.external_id,
+      planned_book_title: bookToSubmit.title,
+      planned_book_author: bookToSubmit.author,
       reading_pattern: readingPattern,
       notes: notes.trim() || null,
       source: 'landing',
@@ -231,7 +297,15 @@ function App() {
           </p>
         </div>
 
-        <form className="form" onSubmit={submitWaitlist}>
+        <form
+          className="form"
+          noValidate
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+              event.preventDefault();
+            }
+          }}
+          onSubmit={submitWaitlist}>
           <label>
             Full name
             <input
@@ -239,6 +313,7 @@ function App() {
               name="fullName"
               onChange={(event) => {
                 setFullName(event.target.value);
+                setFieldErrors((current) => ({ ...current, fullName: undefined }));
                 setStatus('idle');
                 setErrorMessage(null);
               }}
@@ -246,6 +321,7 @@ function App() {
               type="text"
               value={fullName}
             />
+            {fieldErrors.fullName ? <span className="field-error">{fieldErrors.fullName}</span> : null}
           </label>
 
           <label>
@@ -256,6 +332,7 @@ function App() {
               name="email"
               onChange={(event) => {
                 setEmail(event.target.value);
+                setFieldErrors((current) => ({ ...current, email: undefined }));
                 setStatus('idle');
                 setErrorMessage(null);
               }}
@@ -263,25 +340,31 @@ function App() {
               type="email"
               value={email}
             />
+            {fieldErrors.email ? <span className="field-error">{fieldErrors.email}</span> : null}
           </label>
 
           <label>
-            Where would you test Litagora from?
+            Where are you reading from?
             <select
+              autoComplete="country-name"
               name="launchRegion"
               onChange={(event) => {
                 setLaunchRegion(event.target.value as LaunchRegion);
+                setFieldErrors((current) => ({ ...current, launchRegion: undefined }));
                 setStatus('idle');
                 setErrorMessage(null);
               }}
               value={launchRegion}>
-              <option value="">Choose a location</option>
-              {launchRegionOptions.map((option) => (
+              <option value="">Choose a country</option>
+              {countryOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
             </select>
+            {fieldErrors.launchRegion ? (
+              <span className="field-error">{fieldErrors.launchRegion}</span>
+            ) : null}
           </label>
 
           <fieldset>
@@ -291,7 +374,10 @@ function App() {
                 <input
                   checked={phoneType === 'iphone'}
                   name="phoneType"
-                  onChange={() => setPhoneType('iphone')}
+                  onChange={() => {
+                    setPhoneType('iphone');
+                    setFieldErrors((current) => ({ ...current, phoneType: undefined }));
+                  }}
                   type="radio"
                   value="iphone"
                 />
@@ -301,40 +387,90 @@ function App() {
                 <input
                   checked={phoneType === 'android'}
                   name="phoneType"
-                  onChange={() => setPhoneType('android')}
+                  onChange={() => {
+                    setPhoneType('android');
+                    setFieldErrors((current) => ({ ...current, phoneType: undefined }));
+                  }}
                   type="radio"
                   value="android"
                 />
                 Android
               </label>
             </div>
+            {fieldErrors.phoneType ? <span className="field-error">{fieldErrors.phoneType}</span> : null}
           </fieldset>
 
-          <label>
-            First book you would want to use Litagora with
-            <input
-              name="plannedBookTitle"
-              onChange={(event) => {
-                setPlannedBookTitle(event.target.value);
-                setStatus('idle');
-                setErrorMessage(null);
-              }}
-              placeholder="Book title"
-              type="text"
-              value={plannedBookTitle}
-            />
-          </label>
-
-          <label>
-            Author <span>optional</span>
-            <input
-              name="plannedBookAuthor"
-              onChange={(event) => setPlannedBookAuthor(event.target.value)}
-              placeholder="Author name"
-              type="text"
-              value={plannedBookAuthor}
-            />
-          </label>
+          <div className="form-field">
+            <label htmlFor="plannedBookSearch">First book you would want to use Litagora with</label>
+            <div className="book-search-input-wrap">
+              <input
+                autoComplete="off"
+                id="plannedBookSearch"
+                name="plannedBookSearch"
+                onChange={(event) => {
+                  setBookSearchQuery(event.target.value);
+                  setSelectedBook(null);
+                  setFieldErrors((current) => ({ ...current, selectedBook: undefined }));
+                  setStatus('idle');
+                  setErrorMessage(null);
+                }}
+                placeholder="Search by title or author"
+                type="text"
+                value={bookSearchQuery}
+              />
+              {isBookSearching ? <span aria-label="Searching books" className="book-search-spinner" /> : null}
+            </div>
+            {selectedBook ? (
+              <p className="selected-book">
+                Selected: <strong>{selectedBook.title}</strong>
+                {selectedBook.author ? ` by ${selectedBook.author}` : ''}
+              </p>
+            ) : null}
+            {bookSearchErrorMessage ? (
+              <p className="book-search-status book-search-status--error">
+                {bookSearchErrorMessage}
+              </p>
+            ) : null}
+            {!selectedBook && bookSearchResults.length > 0 ? (
+              <div className="book-search-results">
+                {bookSearchResults.map((book) => (
+                  <button
+                    className="book-search-result"
+                    key={`${book.external_source}:${book.external_id}`}
+                    onClick={() => {
+                      setSelectedBook(book);
+                      setBookSearchQuery(book.title);
+                      setBookSearchResults([]);
+                      setBookSearchErrorMessage(null);
+                      setFieldErrors((current) => ({ ...current, selectedBook: undefined }));
+                      setStatus('idle');
+                      setErrorMessage(null);
+                    }}
+                    type="button">
+                    {book.cover_url ? (
+                      <img alt="" className="book-search-cover" src={book.cover_url} />
+                    ) : (
+                      <span className="book-search-cover book-search-cover--empty" />
+                    )}
+                    <span className="book-search-copy">
+                      <span>{book.title}</span>
+                      {book.author ? <small>{book.author}</small> : null}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {!selectedBook &&
+            !isBookSearching &&
+            bookSearchQuery.trim().length >= MIN_BOOK_SEARCH_QUERY_LENGTH &&
+            bookSearchResults.length === 0 &&
+            !bookSearchErrorMessage ? (
+              <p className="book-search-status">No Open Library books match that search.</p>
+            ) : null}
+            {fieldErrors.selectedBook ? (
+              <span className="field-error">{fieldErrors.selectedBook}</span>
+            ) : null}
+          </div>
 
           <fieldset>
             <legend>What kind of reader are you?</legend>
@@ -346,6 +482,7 @@ function App() {
                     name="readingPattern"
                     onChange={() => {
                       setReadingPattern(option.value);
+                      setFieldErrors((current) => ({ ...current, readingPattern: undefined }));
                       setStatus('idle');
                       setErrorMessage(null);
                     }}
@@ -356,6 +493,9 @@ function App() {
                 </label>
               ))}
             </div>
+            {fieldErrors.readingPattern ? (
+              <span className="field-error">{fieldErrors.readingPattern}</span>
+            ) : null}
           </fieldset>
 
           <label>
@@ -383,8 +523,7 @@ function App() {
           ) : null}
 
           <p className="form-disclosure">
-            By joining, you agree to receive emails about early access, beta testing, and launch
-            updates.
+            By joining, you agree to receive emails about early access and launch updates.
           </p>
 
           <button disabled={isSubmitting} type="submit">

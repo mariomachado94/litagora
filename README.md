@@ -155,11 +155,11 @@ Create local environment variables:
 cp .env.example .env
 ```
 
-Fill in the same Supabase project values used by the Expo app:
+Fill in the Supabase project values for whichever backend the landing page should use. For production landing deploys and local production smoke tests, use the production Supabase project:
 
 ```bash
-VITE_SUPABASE_URL=<same value as EXPO_PUBLIC_SUPABASE_URL>
-VITE_SUPABASE_ANON_KEY=<same value as EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
+VITE_SUPABASE_URL=<Supabase project URL>
+VITE_SUPABASE_ANON_KEY=<Supabase publishable or anon key>
 ```
 
 Run locally:
@@ -172,6 +172,13 @@ Build for deployment:
 
 ```bash
 npm run build
+```
+
+Preview the production build locally:
+
+```bash
+npm run build
+npm run preview
 ```
 
 Before collecting signups against an existing hosted Supabase project, apply:
