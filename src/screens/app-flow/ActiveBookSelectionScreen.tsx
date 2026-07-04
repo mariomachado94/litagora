@@ -15,6 +15,7 @@ import { BookCover } from '@/src/components/BookCover';
 import { Screen } from '@/src/components/Screen';
 import { activeBookStatuses, defaultActiveBookStatus } from '@/src/lib/activeBookStatus';
 import { MIN_BOOK_SEARCH_QUERY_LENGTH } from '@/src/lib/bookSearch';
+import { formatReaderCount, loadCurrentReaderCounts } from '@/src/lib/currentReaderCounts';
 import { supabase } from '@/src/lib/supabase';
 import { normalizeCompactText } from '@/src/lib/textNormalization';
 import { useBookSearch } from '@/src/lib/useBookSearch';
@@ -70,12 +71,38 @@ function ActiveBookPicker({
     initialActiveBookProfile?.active_book_note ?? '',
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [readerCountsByExternalId, setReaderCountsByExternalId] = useState(new Map<string, number>());
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
   const {
     books: visibleBooks,
     errorMessage: searchErrorMessage,
     isSearching,
   } = useBookSearch(searchQuery, shouldShowResults);
+
+  useEffect(() => {
+    if (!shouldShowResults || visibleBooks.length === 0) {
+      setReaderCountsByExternalId(new Map<string, number>());
+      return;
+    }
+
+    let isCurrent = true;
+
+    loadCurrentReaderCounts(visibleBooks)
+      .then((readerCounts) => {
+        if (isCurrent) {
+          setReaderCountsByExternalId(readerCounts);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setReaderCountsByExternalId(new Map<string, number>());
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [shouldShowResults, visibleBooks]);
 
   function selectDraftBook(seedBook: SeedBook) {
     setSelectedBook(seedBook);
@@ -190,6 +217,7 @@ function ActiveBookPicker({
             style={styles.bookSearchResults}>
             {visibleBooks.map((book, index) => {
               const isSelected = selectedBook?.external_id === book.external_id;
+              const readerCount = readerCountsByExternalId.get(book.external_id);
 
               return (
                 <Pressable
@@ -210,6 +238,14 @@ function ActiveBookPicker({
                     <Text style={styles.bookTitle}>{book.title}</Text>
                     <Text style={styles.bookAuthor}>{book.author}</Text>
                   </View>
+                  {readerCount ? (
+                    <View style={styles.bookReaderCountBadge}>
+                      <Text style={styles.bookReaderCountValue}>
+                        {formatReaderCount(readerCount)}
+                      </Text>
+                      <Text style={styles.bookReaderCountLabel}>Readers</Text>
+                    </View>
+                  ) : null}
                   {isSelected ? (
                     <Text style={styles.activeBookChangeButtonText}>Selected</Text>
                   ) : null}
