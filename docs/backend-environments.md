@@ -26,6 +26,14 @@ Apply the current database shape:
 
 Production Auth should allow the signin methods promised to testers. For the current app, confirm email/password signup and signin with at least two accounts.
 
+Production Auth email must use custom SMTP before inviting tester cohorts. Supabase's default
+sender is only suitable for development and has a very low project-wide sending limit. Use
+[`docs/auth-email-production.md`](auth-email-production.md) for the SMTP, rate-limit, redirect, and
+smoke-test runbook.
+
+Before a public launch, review [`docs/public-launch-infrastructure.md`](public-launch-infrastructure.md)
+for the current Cloudflare, Resend, and Supabase tier recommendations.
+
 ## App Environment Variables
 
 Local development uses `.env` or `env/dev.local`, which must stay uncommitted:
@@ -65,6 +73,12 @@ Before building for TestFlight, confirm the production values:
 
 ```bash
 npx eas-cli@latest env:list --environment production
+```
+
+Before inviting testers, also confirm the production Supabase Auth redirect allow list includes:
+
+```txt
+litagora://**
 ```
 
 ## Supabase CLI Linking

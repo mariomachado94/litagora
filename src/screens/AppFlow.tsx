@@ -1,5 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Session } from '@supabase/supabase-js';
-import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
+import { getAuthRedirectUrl } from '@/src/lib/authRedirect';
+import { PASSWORD_RECOVERY_STORAGE_KEY } from '@/src/lib/authRecovery';
 import {
   deactivateCurrentDevicePushToken,
   registerPushTokenForUser,
@@ -42,18 +44,27 @@ export function ConfigurationRequired() {
   );
 }
 
-export function SignedOutScreen() {
+type SignedOutScreenProps = {
+  initialErrorMessage?: string | null;
+};
+
+export function SignedOutScreen({ initialErrorMessage = null }: SignedOutScreenProps) {
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up' | 'password-reset'>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pendingAuthMode, setPendingAuthMode] = useState<'sign-in' | 'sign-up' | null>(null);
   const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialErrorMessage);
   const passwordInputRef = useRef<TextInput>(null);
   const isSubmitting = pendingAuthMode !== null || isSendingResetEmail;
   const isSignUp = authMode === 'sign-up';
-  const authRedirectUrl = Linking.createURL('/');
+  const authRedirectUrl = getAuthRedirectUrl();
+
+  useEffect(() => {
+    setErrorMessage(initialErrorMessage);
+    setStatusMessage(null);
+  }, [initialErrorMessage]);
 
   function switchAuthMode(nextAuthMode: 'sign-in' | 'sign-up' | 'password-reset') {
     setAuthMode(nextAuthMode);
@@ -257,7 +268,11 @@ export function SignedOutScreen() {
   );
 }
 
-export function PasswordRecoveryScreen() {
+type PasswordRecoveryScreenProps = {
+  email: string | null;
+};
+
+export function PasswordRecoveryScreen({ email }: PasswordRecoveryScreenProps) {
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
@@ -295,6 +310,7 @@ export function PasswordRecoveryScreen() {
       return;
     }
 
+    await AsyncStorage.removeItem(PASSWORD_RECOVERY_STORAGE_KEY);
     await supabase.auth.signOut();
     Alert.alert('Password updated', 'Sign in with your new password.');
   }
@@ -311,7 +327,11 @@ export function PasswordRecoveryScreen() {
           keyboardShouldPersistTaps="handled">
           <Text style={styles.brandTitle}>Litagora</Text>
           <Text style={styles.subtitle}>Set a new password</Text>
-          <Text style={styles.body}>Choose a new password for your account.</Text>
+          <Text style={styles.body}>
+            {email
+              ? `Choose a new password for ${email}.`
+              : 'Choose a new password for your account.'}
+          </Text>
 
           <View style={styles.form}>
             <TextInput

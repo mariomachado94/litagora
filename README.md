@@ -100,7 +100,7 @@ npx expo start --dev-client
 
 Use this when code, native config, permissions, dependencies, or bundled assets have changed and testers need a new iOS binary. The current iOS production profile is configured in `eas.json`, and App Store Connect submission uses the `production` submit profile.
 
-Friend testers use the production backend because their accounts, matches, chats, and media are intended to carry forward into public launch. Keep local development and dev-client testing pointed at the development Supabase project. The backend runbook lives in [`docs/backend-environments.md`](docs/backend-environments.md).
+Friend testers use the production backend because their accounts, matches, chats, and media are intended to carry forward into public launch. Keep local development and dev-client testing pointed at the development Supabase project. The backend runbook lives in [`docs/backend-environments.md`](docs/backend-environments.md), and production auth email setup lives in [`docs/auth-email-production.md`](docs/auth-email-production.md).
 
 Preflight:
 

@@ -57,7 +57,8 @@ Goal: get a valid Litagora build into App Store Connect/TestFlight as quickly as
 - [x] Use a production Supabase project for friend testing because tester data should carry forward into public launch.
 - [x] Keep the current working Supabase project as development data unless it is intentionally promoted.
 - [ ] Confirm the target Supabase project has the current schema/patches needed by the app.
-- [ ] Confirm Supabase Auth email signup/signin works for tester accounts.
+- [ ] Configure production Supabase Auth custom SMTP, authenticated sender DNS, email rate limits, and `litagora://**` redirects using [`docs/auth-email-production.md`](auth-email-production.md).
+- [ ] Confirm Supabase Auth email signup, confirmation, signin, and password reset work for tester accounts.
 - [x] Configure EAS environment variables for production builds:
   - `EXPO_PUBLIC_SUPABASE_URL`
   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
@@ -166,6 +167,7 @@ Goal: prepare for a wider TestFlight link or public-facing beta where polish, pr
 
 - [ ] Keep friend testing on production Supabase unless there is a concrete reason to make the data disposable.
 - [ ] Create a separate staging Supabase project only when migration rehearsal or release QA needs justify it.
+- [ ] Review [`docs/public-launch-infrastructure.md`](public-launch-infrastructure.md) and upgrade production Supabase/Resend as needed before public launch.
 - [ ] Confirm Storage buckets/policies and RLS behavior for tester data.
 - [ ] Decide how beta feedback and bugs will be tracked.
 - [ ] Keep TestFlight "What to Test" notes updated for each build.

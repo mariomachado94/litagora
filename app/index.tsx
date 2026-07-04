@@ -1,9 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
+import { PASSWORD_RECOVERY_STORAGE_KEY } from '@/src/lib/authRecovery';
 import { env } from '@/src/lib/env';
 import { supabase } from '@/src/lib/supabase';
 import {
@@ -15,7 +17,7 @@ import {
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 
-function getRecoverySessionParams(url: string) {
+function getAuthSessionParams(url: string) {
   const [, fragment = ''] = url.split('#');
   const query = url.includes('?') ? url.slice(url.indexOf('?') + 1).split('#')[0] : '';
   const params = new URLSearchParams(fragment || query);
@@ -23,13 +25,14 @@ function getRecoverySessionParams(url: string) {
   const refreshToken = params.get('refresh_token');
   const type = params.get('type');
 
-  if (type !== 'recovery' || !accessToken || !refreshToken) {
+  if (!accessToken || !refreshToken) {
     return null;
   }
 
   return {
     access_token: accessToken,
     refresh_token: refreshToken,
+    type,
   };
 }
 
@@ -37,57 +40,126 @@ export default function IndexScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const [authLinkError, setAuthLinkError] = useState<string | null>(null);
 
   useEffect(() => {
+    let isDisposed = false;
+
     if (!supabase) {
       setIsLoadingSession(false);
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setIsLoadingSession(false);
-    });
+    const authClient = supabase;
 
-    async function handleRecoveryUrl(url: string | null) {
-      if (!url || !supabase) {
-        return;
+    async function applyAuthUrl(url: string | null) {
+      if (!url) {
+        return false;
       }
 
-      const recoverySessionParams = getRecoverySessionParams(url);
-      if (!recoverySessionParams) {
-        return;
+      const authSessionParams = getAuthSessionParams(url);
+      if (!authSessionParams) {
+        return false;
       }
 
-      setIsLoadingSession(true);
-      const { data, error } = await supabase.auth.setSession(recoverySessionParams);
-      setIsLoadingSession(false);
+      let result;
+      try {
+        result = await authClient.auth.setSession({
+          access_token: authSessionParams.access_token,
+          refresh_token: authSessionParams.refresh_token,
+        });
+      } catch {
+        if (isDisposed) {
+          return true;
+        }
+
+        setIsPasswordRecovery(false);
+        setAuthLinkError('Could not open that auth link. Check your connection and try again.');
+        return true;
+      }
+
+      if (isDisposed) {
+        return true;
+      }
+
+      const { data, error } = result;
 
       if (error) {
         setIsPasswordRecovery(false);
-        return;
+        setAuthLinkError(error.message);
+        return true;
       }
 
       setSession(data.session);
-      setIsPasswordRecovery(Boolean(data.session));
+      const isRecoveryLink = authSessionParams.type === 'recovery' && Boolean(data.session);
+      if (isRecoveryLink) {
+        await AsyncStorage.setItem(PASSWORD_RECOVERY_STORAGE_KEY, 'true');
+      } else {
+        await AsyncStorage.removeItem(PASSWORD_RECOVERY_STORAGE_KEY);
+      }
+
+      if (isDisposed) {
+        return true;
+      }
+
+      setIsPasswordRecovery(isRecoveryLink);
+      return true;
     }
 
-    Linking.getInitialURL().then(handleRecoveryUrl);
+    async function loadInitialSession() {
+      try {
+        const initialUrl = await Linking.getInitialURL();
+        const handledAuthUrl = await applyAuthUrl(initialUrl);
+        if (handledAuthUrl || isDisposed) {
+          return;
+        }
+
+        const { data } = await authClient.auth.getSession();
+        if (isDisposed) {
+          return;
+        }
+
+        setSession(data.session);
+        const recoveryInProgress = await AsyncStorage.getItem(PASSWORD_RECOVERY_STORAGE_KEY);
+        if (!isDisposed) {
+          setIsPasswordRecovery(Boolean(data.session && recoveryInProgress === 'true'));
+        }
+      } catch {
+        if (!isDisposed) {
+          setAuthLinkError('Could not check your session. Check your connection and try again.');
+        }
+      } finally {
+        if (!isDisposed) {
+          setIsLoadingSession(false);
+        }
+      }
+    }
+
+    void loadInitialSession();
 
     const linkingSubscription = Linking.addEventListener('url', ({ url }) => {
-      void handleRecoveryUrl(url);
+      setIsLoadingSession(true);
+      setAuthLinkError(null);
+      void applyAuthUrl(url).finally(() => {
+        if (!isDisposed) {
+          setIsLoadingSession(false);
+        }
+      });
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    } = authClient.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       if (event === 'SIGNED_OUT') {
+        void AsyncStorage.removeItem(PASSWORD_RECOVERY_STORAGE_KEY);
         setIsPasswordRecovery(false);
+        setAuthLinkError(null);
       }
     });
 
     return () => {
+      isDisposed = true;
       linkingSubscription.remove();
       subscription.unsubscribe();
     };
@@ -109,11 +181,11 @@ export default function IndexScreen() {
   }
 
   if (!session) {
-    return <SignedOutScreen />;
+    return <SignedOutScreen initialErrorMessage={authLinkError} />;
   }
 
   if (isPasswordRecovery) {
-    return <PasswordRecoveryScreen />;
+    return <PasswordRecoveryScreen email={session.user.email ?? null} />;
   }
 
   return <SignedInScreen session={session} />;
