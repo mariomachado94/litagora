@@ -48,6 +48,7 @@ function App() {
   const [isBookSearching, setIsBookSearching] = useState(false);
   const [bookSearchErrorMessage, setBookSearchErrorMessage] = useState<string | null>(null);
   const [readingPattern, setReadingPattern] = useState<ReadingPattern>('');
+  const [readingHabitsNotes, setReadingHabitsNotes] = useState('');
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<SubmissionState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -173,6 +174,7 @@ function App() {
       planned_book_title: bookToSubmit.title,
       planned_book_author: bookToSubmit.author,
       reading_pattern: readingPattern,
+      reading_habits_notes: readingHabitsNotes.trim() || null,
       notes: notes.trim() || null,
       source: 'landing',
       marketing_consent_at: new Date().toISOString(),
@@ -499,11 +501,22 @@ function App() {
           </fieldset>
 
           <label>
+            Tell us more about your reading habits <span>optional</span>
+            <textarea
+              name="readingHabitsNotes"
+              onChange={(event) => setReadingHabitsNotes(event.target.value)}
+              placeholder="How often do you find yourself reading, or when do you like reading most?"
+              rows={3}
+              value={readingHabitsNotes}
+            />
+          </label>
+
+          <label>
             What do you think of Litagora? <span>optional</span>
             <textarea
               name="notes"
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Tell us what you like, what feels unclear, or what would make you excited to use it."
+              placeholder="Tell us what feels unclear, useful, exciting, or missing from the app."
               rows={4}
               value={notes}
             />

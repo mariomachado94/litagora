@@ -179,6 +179,7 @@ create table public.launch_waitlist (
   reading_pattern text not null check (
     reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
   ),
+  reading_habits_notes text,
   notes text,
   marketing_consent_at timestamptz not null,
   source text not null default 'landing',

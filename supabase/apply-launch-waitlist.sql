@@ -11,6 +11,7 @@ create table if not exists public.launch_waitlist (
   reading_pattern text not null check (
     reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
   ),
+  reading_habits_notes text,
   notes text,
   marketing_consent_at timestamptz not null,
   source text not null default 'landing',
@@ -84,6 +85,9 @@ alter table public.launch_waitlist
 
 alter table public.launch_waitlist
   add column if not exists reading_pattern text;
+
+alter table public.launch_waitlist
+  add column if not exists reading_habits_notes text;
 
 update public.launch_waitlist
 set reading_pattern = 'occasional'
