@@ -273,7 +273,7 @@ function App() {
               src="/screenshots/top-books.png"
             />
             <h3>Set your top book shelf</h3>
-            <p>Decide which books others will see in Discover.</p>
+            <p>Decide which books others will see in the Discover page.</p>
           </article>
           <article>
             <img
