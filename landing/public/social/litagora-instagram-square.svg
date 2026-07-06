@@ -1,0 +1,78 @@
+<svg width="1080" height="1080" viewBox="0 0 1080 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Litagora Instagram square post</title>
+  <defs>
+    <style>
+      @font-face {
+        font-family: LitagoraFraunces;
+        font-weight: 800;
+        src: url("../assets/fonts/Fraunces_800ExtraBold.ttf") format("truetype");
+      }
+
+      .brand {
+        fill: #c96442;
+        font-family: LitagoraFraunces, Georgia, serif;
+        font-size: 112px;
+        font-weight: 800;
+        letter-spacing: 0;
+      }
+
+      .headline {
+        fill: #191713;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 78px;
+        font-weight: 900;
+        letter-spacing: 0;
+      }
+
+      .lede {
+        fill: #666056;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 34px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .button {
+        fill: #ffffff;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 25px;
+        font-weight: 900;
+        letter-spacing: 0;
+      }
+    </style>
+    <filter id="phoneShadow" x="-30%" y="-20%" width="160%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#191713" flood-opacity="0.17"/>
+    </filter>
+    <clipPath id="frontScreen">
+      <rect x="598" y="254" width="299" height="648" rx="28"/>
+    </clipPath>
+    <clipPath id="backScreen">
+      <rect x="815" y="291" width="226" height="490" rx="23"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1080" height="1080" fill="#f6f6f4"/>
+
+  <text class="brand" x="64" y="158">Litagora</text>
+  <text class="headline" x="64" y="286">Why Read</text>
+  <text class="headline" x="64" y="366">Alone?</text>
+  <text class="headline" x="64" y="446">Read Together.</text>
+  <text class="lede" x="64" y="536">Match with people reading</text>
+  <text class="lede" x="64" y="582">the same book as you.</text>
+
+  <rect x="64" y="638" width="330" height="66" rx="8" fill="#c96442"/>
+  <text class="button" x="100" y="681">Apply for early access</text>
+
+  <g transform="translate(165 105) scale(0.84)">
+    <g transform="rotate(8 928 536)" filter="url(#phoneShadow)">
+      <rect x="800" y="272" width="256" height="528" rx="31" fill="#ffffff" stroke="#ded8cf" stroke-width="2"/>
+      <rect x="902" y="286" width="47" height="5" rx="2.5" fill="#191713"/>
+      <image href="../screenshots/chat.png" x="815" y="291" width="226" height="490" preserveAspectRatio="xMidYMin slice" clip-path="url(#backScreen)"/>
+    </g>
+    <g transform="rotate(2 748 595)" filter="url(#phoneShadow)">
+      <rect x="578" y="235" width="339" height="687" rx="38" fill="#ffffff" stroke="#ded8cf" stroke-width="2"/>
+      <rect x="718" y="252" width="56" height="5" rx="2.5" fill="#191713"/>
+      <image href="../screenshots/discovery-page.png" x="598" y="254" width="299" height="648" preserveAspectRatio="xMidYMin slice" clip-path="url(#frontScreen)"/>
+    </g>
+  </g>
+</svg>
