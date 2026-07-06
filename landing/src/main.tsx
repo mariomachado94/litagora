@@ -261,7 +261,7 @@ function App() {
             Match with people reading the same book as you.
           </p>
           <a className="hero__cta" href="#early-access">
-            Get early access
+            Apply for early access
           </a>
         </div>
 
@@ -667,7 +667,7 @@ function App() {
           </p>
 
           <button disabled={isSubmitting} type="submit">
-            {isSubmitting ? 'Joining...' : 'Join the early access list'}
+            {isSubmitting ? 'Joining...' : 'Join the early access wait list'}
           </button>
 
           {!isSupabaseConfigured ? (
