@@ -15,10 +15,30 @@ type PhoneType = 'iphone' | 'android' | '';
 
 type ReadingPattern = 'occasional' | 'burst' | 'steady' | 'daily' | 'multiple_books' | '';
 
+type TestingInterest = 'very_interested' | 'somewhat_interested' | 'just_curious' | '';
+
+type ReadingExperienceGap =
+  | 'isolating'
+  | 'display_reading_life'
+  | 'accountability_motivation'
+  | 'same_book_conversation'
+  | 'other'
+  | '';
+
 type SubmissionState = 'idle' | 'submitting' | 'success' | 'duplicate' | 'error';
 
 type FieldErrors = Partial<
-  Record<'fullName' | 'email' | 'launchRegion' | 'phoneType' | 'selectedBook' | 'readingPattern', string>
+  Record<
+    | 'fullName'
+    | 'email'
+    | 'launchRegion'
+    | 'testingInterest'
+    | 'phoneType'
+    | 'selectedBook'
+    | 'readingPattern'
+    | 'readingExperienceGap',
+    string
+  >
 >;
 
 const readingPatternOptions: Array<{ label: string; value: Exclude<ReadingPattern, ''> }> = [
@@ -27,6 +47,26 @@ const readingPatternOptions: Array<{ label: string; value: Exclude<ReadingPatter
   { label: 'Steady reader', value: 'steady' },
   { label: 'Daily reader', value: 'daily' },
   { label: 'Multiple-books-at-once reader', value: 'multiple_books' },
+];
+
+const testingInterestOptions: Array<{ label: string; value: Exclude<TestingInterest, ''> }> = [
+  { label: 'Very interested', value: 'very_interested' },
+  { label: 'Somewhat interested', value: 'somewhat_interested' },
+  { label: 'Just curious', value: 'just_curious' },
+];
+
+const readingExperienceGapOptions: Array<{
+  label: string;
+  value: Exclude<ReadingExperienceGap, ''>;
+}> = [
+  { label: 'Reading feels isolating', value: 'isolating' },
+  { label: 'I want a place to display my reading life', value: 'display_reading_life' },
+  { label: 'I want more accountability/motivation', value: 'accountability_motivation' },
+  {
+    label: 'I want to talk to people who read the books I do',
+    value: 'same_book_conversation',
+  },
+  { label: 'Other', value: 'other' },
 ];
 
 function normalizeEmail(value: string) {
@@ -41,6 +81,7 @@ function App() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [launchRegion, setLaunchRegion] = useState<LaunchRegion>('');
+  const [testingInterest, setTestingInterest] = useState<TestingInterest>('');
   const [phoneType, setPhoneType] = useState<PhoneType>('');
   const [bookSearchQuery, setBookSearchQuery] = useState('');
   const [bookSearchResults, setBookSearchResults] = useState<WaitlistBook[]>([]);
@@ -49,6 +90,8 @@ function App() {
   const [bookSearchErrorMessage, setBookSearchErrorMessage] = useState<string | null>(null);
   const [readingPattern, setReadingPattern] = useState<ReadingPattern>('');
   const [readingHabitsNotes, setReadingHabitsNotes] = useState('');
+  const [readingExperienceGap, setReadingExperienceGap] = useState<ReadingExperienceGap>('');
+  const [readingExperienceGapOtherNotes, setReadingExperienceGapOtherNotes] = useState('');
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<SubmissionState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -130,6 +173,10 @@ function App() {
       nextFieldErrors.launchRegion = 'Choose where you are reading from.';
     }
 
+    if (!testingInterest) {
+      nextFieldErrors.testingInterest = 'Choose how interested you are in testing.';
+    }
+
     if (!phoneType) {
       nextFieldErrors.phoneType = 'Choose iPhone or Android.';
     }
@@ -140,6 +187,10 @@ function App() {
 
     if (!readingPattern) {
       nextFieldErrors.readingPattern = 'Choose the kind of reader you are.';
+    }
+
+    if (!readingExperienceGap) {
+      nextFieldErrors.readingExperienceGap = 'Choose what feels missing from reading now.';
     }
 
     setFieldErrors(nextFieldErrors);
@@ -175,6 +226,12 @@ function App() {
       planned_book_author: bookToSubmit.author,
       reading_pattern: readingPattern,
       reading_habits_notes: readingHabitsNotes.trim() || null,
+      testing_interest: testingInterest,
+      reading_experience_gap: readingExperienceGap,
+      reading_experience_gap_other_notes:
+        readingExperienceGap === 'other'
+          ? readingExperienceGapOtherNotes.trim() || null
+          : null,
       notes: notes.trim() || null,
       source: 'landing',
       marketing_consent_at: new Date().toISOString(),
@@ -370,6 +427,32 @@ function App() {
           </label>
 
           <fieldset>
+            <legend>How interested would you be in actively testing Litagora and sharing feedback?</legend>
+            <div className="segmented segmented--full">
+              {testingInterestOptions.map((option) => (
+                <label key={option.value}>
+                  <input
+                    checked={testingInterest === option.value}
+                    name="testingInterest"
+                    onChange={() => {
+                      setTestingInterest(option.value);
+                      setFieldErrors((current) => ({ ...current, testingInterest: undefined }));
+                      setStatus('idle');
+                      setErrorMessage(null);
+                    }}
+                    type="radio"
+                    value={option.value}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            {fieldErrors.testingInterest ? (
+              <span className="field-error">{fieldErrors.testingInterest}</span>
+            ) : null}
+          </fieldset>
+
+          <fieldset>
             <legend>Phone type</legend>
             <div className="segmented">
               <label>
@@ -403,7 +486,9 @@ function App() {
           </fieldset>
 
           <div className="form-field">
-            <label htmlFor="plannedBookSearch">First book you would want to use Litagora with</label>
+            <label htmlFor="plannedBookSearch">
+              First book you would want to match others with on Litagora
+            </label>
             <div className="book-search-input-wrap">
               <input
                 autoComplete="off"
@@ -510,6 +595,48 @@ function App() {
               value={readingHabitsNotes}
             />
           </label>
+
+          <fieldset>
+            <legend>What do you feel is missing from your current reading experience?</legend>
+            <div className="segmented segmented--full">
+              {readingExperienceGapOptions.map((option) => (
+                <label key={option.value}>
+                  <input
+                    checked={readingExperienceGap === option.value}
+                    name="readingExperienceGap"
+                    onChange={() => {
+                      setReadingExperienceGap(option.value);
+                      setFieldErrors((current) => ({
+                        ...current,
+                        readingExperienceGap: undefined,
+                      }));
+                      setStatus('idle');
+                      setErrorMessage(null);
+                    }}
+                    type="radio"
+                    value={option.value}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            {fieldErrors.readingExperienceGap ? (
+              <span className="field-error">{fieldErrors.readingExperienceGap}</span>
+            ) : null}
+          </fieldset>
+
+          {readingExperienceGap === 'other' ? (
+            <label>
+              Would you like to say more? <span>optional</span>
+              <textarea
+                name="readingExperienceGapOtherNotes"
+                onChange={(event) => setReadingExperienceGapOtherNotes(event.target.value)}
+                placeholder="Tell us what feels missing."
+                rows={3}
+                value={readingExperienceGapOtherNotes}
+              />
+            </label>
+          ) : null}
 
           <label>
             What do you think of Litagora? <span>optional</span>

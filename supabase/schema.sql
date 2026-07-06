@@ -180,6 +180,21 @@ create table public.launch_waitlist (
     reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
   ),
   reading_habits_notes text,
+  testing_interest text check (
+    testing_interest is null
+    or testing_interest in ('very_interested', 'somewhat_interested', 'just_curious')
+  ),
+  reading_experience_gap text check (
+    reading_experience_gap is null
+    or reading_experience_gap in (
+      'isolating',
+      'display_reading_life',
+      'accountability_motivation',
+      'same_book_conversation',
+      'other'
+    )
+  ),
+  reading_experience_gap_other_notes text,
   notes text,
   marketing_consent_at timestamptz not null,
   source text not null default 'landing',
@@ -1047,6 +1062,14 @@ create policy "visitors can join launch waitlist"
     and length(btrim(planned_book_external_id)) > 0
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
+    and testing_interest in ('very_interested', 'somewhat_interested', 'just_curious')
+    and reading_experience_gap in (
+      'isolating',
+      'display_reading_life',
+      'accountability_motivation',
+      'same_book_conversation',
+      'other'
+    )
     and marketing_consent_at is not null
   );
 

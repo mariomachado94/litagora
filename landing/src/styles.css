@@ -285,8 +285,13 @@ fieldset {
   padding: 0;
 }
 
-label span,
 legend {
+  color: #191713;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+label span {
   color: #666056;
   font-size: 0.9rem;
   font-weight: 700;
@@ -426,6 +431,10 @@ textarea:focus {
 }
 
 .segmented--reader-pattern {
+  grid-template-columns: 1fr;
+}
+
+.segmented--full {
   grid-template-columns: 1fr;
 }
 

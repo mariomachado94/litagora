@@ -12,6 +12,9 @@ create table if not exists public.launch_waitlist (
     reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
   ),
   reading_habits_notes text,
+  testing_interest text,
+  reading_experience_gap text,
+  reading_experience_gap_other_notes text,
   notes text,
   marketing_consent_at timestamptz not null,
   source text not null default 'landing',
@@ -89,6 +92,15 @@ alter table public.launch_waitlist
 alter table public.launch_waitlist
   add column if not exists reading_habits_notes text;
 
+alter table public.launch_waitlist
+  add column if not exists testing_interest text;
+
+alter table public.launch_waitlist
+  add column if not exists reading_experience_gap text;
+
+alter table public.launch_waitlist
+  add column if not exists reading_experience_gap_other_notes text;
+
 update public.launch_waitlist
 set reading_pattern = 'occasional'
 where reading_pattern is null;
@@ -102,6 +114,32 @@ alter table public.launch_waitlist
 
 alter table public.launch_waitlist
   alter column reading_pattern set not null;
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_testing_interest_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_testing_interest_check
+  check (
+    testing_interest is null
+    or testing_interest in ('very_interested', 'somewhat_interested', 'just_curious')
+  );
+
+alter table public.launch_waitlist
+  drop constraint if exists launch_waitlist_reading_experience_gap_check;
+
+alter table public.launch_waitlist
+  add constraint launch_waitlist_reading_experience_gap_check
+  check (
+    reading_experience_gap is null
+    or reading_experience_gap in (
+      'isolating',
+      'display_reading_life',
+      'accountability_motivation',
+      'same_book_conversation',
+      'other'
+    )
+  );
 
 alter table public.launch_waitlist enable row level security;
 
@@ -120,6 +158,14 @@ create policy "visitors can join launch waitlist"
     and length(btrim(planned_book_external_id)) > 0
     and length(btrim(planned_book_title)) > 0
     and reading_pattern in ('occasional', 'burst', 'steady', 'daily', 'multiple_books')
+    and testing_interest in ('very_interested', 'somewhat_interested', 'just_curious')
+    and reading_experience_gap in (
+      'isolating',
+      'display_reading_life',
+      'accountability_motivation',
+      'same_book_conversation',
+      'other'
+    )
     and marketing_consent_at is not null
   );
 
