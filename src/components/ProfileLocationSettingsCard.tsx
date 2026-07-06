@@ -1,11 +1,6 @@
-import Slider from '@react-native-community/slider';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
 
-import {
-  maximumRadiusKm,
-  minimumRadiusKm,
-} from '@/src/lib/profileLocation';
 import { styles } from '@/src/styles/appStyles';
 import { palette } from '@/src/theme/palette';
 
@@ -15,9 +10,7 @@ type ProfileLocationSettingsCardProps = {
   locationEnabled: boolean;
   locationLabel: string | null;
   onLocationEnabledChange: (locationEnabled: boolean) => void;
-  onRadiusKmChange: (radiusKm: number) => void;
   onRefreshLocation: () => void;
-  radiusKm: number;
 };
 
 export function ProfileLocationSettingsCard({
@@ -26,9 +19,7 @@ export function ProfileLocationSettingsCard({
   locationEnabled,
   locationLabel,
   onLocationEnabledChange,
-  onRadiusKmChange,
   onRefreshLocation,
-  radiusKm,
 }: ProfileLocationSettingsCardProps) {
   const isRefreshDisabled = disabled || !locationEnabled || isRefreshingLocation;
 
@@ -69,23 +60,6 @@ export function ProfileLocationSettingsCard({
         </View>
       ) : null}
 
-      <View style={[styles.radiusControl, !locationEnabled && styles.disabled]}>
-        <View style={styles.radiusHeader}>
-          <Text style={styles.radiusLabel}>Search radius</Text>
-          <Text style={styles.radiusValue}>{radiusKm} km</Text>
-        </View>
-        <Slider
-          disabled={!locationEnabled || disabled}
-          maximumTrackTintColor={palette.line}
-          maximumValue={maximumRadiusKm}
-          minimumTrackTintColor={palette.accentDark}
-          minimumValue={minimumRadiusKm}
-          onValueChange={(value) => onRadiusKmChange(Math.round(value))}
-          step={1}
-          thumbTintColor={palette.accentDark}
-          value={radiusKm}
-        />
-      </View>
     </View>
   );
 }

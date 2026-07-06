@@ -1,10 +1,6 @@
 import * as Location from 'expo-location';
 import { Alert, Linking, Platform } from 'react-native';
 
-export const defaultRadiusKm = 25;
-export const minimumRadiusKm = 5;
-export const maximumRadiusKm = 100;
-
 export type ProfileLocationSnapshot = {
   latitude: number;
   locationLabel: string | null;

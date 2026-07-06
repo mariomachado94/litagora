@@ -13,10 +13,7 @@ import {
 import { ProfileLocationSettingsCard } from '@/src/components/ProfileLocationSettingsCard';
 import { ProfilePhotoCard } from '@/src/components/ProfilePhotoCard';
 import { Screen } from '@/src/components/Screen';
-import {
-  defaultRadiusKm,
-  requestCurrentProfileLocation,
-} from '@/src/lib/profileLocation';
+import { requestCurrentProfileLocation } from '@/src/lib/profileLocation';
 import {
   LocalProfilePhoto,
   pickProfilePhoto,
@@ -51,7 +48,6 @@ export function ProfileSetupScreen({
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
-  const [radiusKm, setRadiusKm] = useState(defaultRadiusKm);
   const [localPhoto, setLocalPhoto] = useState<LocalProfilePhoto | null>(null);
   const [isRefreshingLocation, setIsRefreshingLocation] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -201,12 +197,11 @@ export function ProfileSetupScreen({
           location_label: locationEnabled ? nextLocationLabel : null,
           latitude: locationEnabled ? nextLatitude : null,
           longitude: locationEnabled ? nextLongitude : null,
-          radius_km: radiusKm,
         },
         { onConflict: 'id' },
       )
       .select(
-        'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude, radius_km',
+        'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude',
       )
       .single();
 
@@ -303,11 +298,9 @@ export function ProfileSetupScreen({
             locationEnabled={locationEnabled}
             locationLabel={locationLabel}
             onLocationEnabledChange={changeLocationEnabled}
-            onRadiusKmChange={setRadiusKm}
             onRefreshLocation={() => {
               void refreshLocation();
             }}
-            radiusKm={radiusKm}
           />
 
           {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}

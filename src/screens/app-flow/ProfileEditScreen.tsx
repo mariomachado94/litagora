@@ -12,10 +12,7 @@ import {
 
 import { ProfileLocationSettingsCard } from '@/src/components/ProfileLocationSettingsCard';
 import { ProfilePhotoCard } from '@/src/components/ProfilePhotoCard';
-import {
-  defaultRadiusKm,
-  requestCurrentProfileLocation,
-} from '@/src/lib/profileLocation';
+import { requestCurrentProfileLocation } from '@/src/lib/profileLocation';
 import { supabase } from '@/src/lib/supabase';
 import {
   LocalProfilePhoto,
@@ -54,7 +51,6 @@ export function ProfileEditScreen({
   const [locationEnabled, setLocationEnabled] = useState(profile.location_enabled ?? false);
   const [latitude, setLatitude] = useState(profile.latitude ?? null);
   const [longitude, setLongitude] = useState(profile.longitude ?? null);
-  const [radiusKm, setRadiusKm] = useState(profile.radius_km ?? defaultRadiusKm);
   const [localPhoto, setLocalPhoto] = useState<LocalProfilePhoto | null>(null);
   const [isRefreshingLocation, setIsRefreshingLocation] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -220,11 +216,10 @@ export function ProfileEditScreen({
         location_label: locationEnabled ? nextLocationLabel : null,
         latitude: locationEnabled ? nextLatitude : null,
         longitude: locationEnabled ? nextLongitude : null,
-        radius_km: radiusKm,
       })
       .eq('id', userId)
       .select(
-        'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude, radius_km',
+        'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude',
       )
       .single();
 
@@ -318,11 +313,9 @@ export function ProfileEditScreen({
           locationEnabled={locationEnabled}
           locationLabel={locationLabel}
           onLocationEnabledChange={changeLocationEnabled}
-          onRadiusKmChange={setRadiusKm}
           onRefreshLocation={() => {
             void refreshLocation();
           }}
-          radiusKm={radiusKm}
         />
 
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}

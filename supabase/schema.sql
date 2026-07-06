@@ -275,8 +275,7 @@ as $$
     select
       p.location_enabled,
       p.latitude,
-      p.longitude,
-      p.radius_km
+      p.longitude
     from public.profiles p
     where p.id = auth.uid()
   ),
@@ -293,11 +292,9 @@ as $$
       p.location_enabled,
       p.latitude,
       p.longitude,
-      p.radius_km,
       viewer.location_enabled as viewer_location_enabled,
       viewer.latitude as viewer_latitude,
-      viewer.longitude as viewer_longitude,
-      viewer.radius_km as viewer_radius_km
+      viewer.longitude as viewer_longitude
     from public.user_book_profiles ubp
     join public.profiles p on p.id = ubp.user_id
     cross join viewer
@@ -346,13 +343,11 @@ as $$
       when measured.viewer_location_enabled
         and measured.viewer_latitude is not null
         and measured.viewer_longitude is not null
-        and measured.viewer_radius_km is not null
         and measured.distance_km is not null
       then 'nearby'
       when measured.viewer_location_enabled
         and measured.viewer_latitude is not null
         and measured.viewer_longitude is not null
-        and measured.viewer_radius_km is not null
       then 'location_unknown'
       else 'all'
     end as result_section,
@@ -386,14 +381,6 @@ as $$
     where ulb.user_id = measured.user_id
       and ulb.top_shelf_position is not null
   ) top_shelf on true
-  where not (
-    measured.viewer_location_enabled
-    and measured.viewer_latitude is not null
-    and measured.viewer_longitude is not null
-    and measured.viewer_radius_km is not null
-  )
-  or measured.distance_km <= measured.viewer_radius_km
-  or measured.distance_km is null
   order by
     case
       when measured.distance_km is not null then 0

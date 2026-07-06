@@ -275,26 +275,6 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  radiusControl: {
-    gap: 8,
-  },
-  radiusHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  radiusLabel: {
-    color: palette.mutedInk,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
-  radiusValue: {
-    color: palette.accentDark,
-    fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 20,
-  },
   input: {
     backgroundColor: palette.panel,
     borderColor: palette.line,

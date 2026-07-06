@@ -406,7 +406,7 @@ export function SignedInScreen({ session }: { session: Session }) {
       const { data: profileData, error: profileLoadError } = await supabase
         .from('profiles')
         .select(
-          'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude, radius_km',
+          'id, display_name, age, bio, photo_url, location_label, location_enabled, latitude, longitude',
         )
         .eq('id', session.user.id)
         .maybeSingle();
